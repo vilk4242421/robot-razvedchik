@@ -1,0 +1,8 @@
+fastapi>=0.110
+uvicorn>=0.29
+websockets>=12
+pyserial>=3.5
+numpy>=1.24
+# Библиотека камеры TrackingCam 3 ставится отдельной командой (см. README):
+#   pip install motorcortex-python
+# Без неё сайт, моторы и лидар работают, а в блоке камеры будет подсказка.
