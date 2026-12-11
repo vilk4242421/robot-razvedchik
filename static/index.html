@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0b1220">
+<meta name="theme-color" content="#070B10">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -42,6 +42,12 @@
   .conn { display: flex; align-items: center; gap: 8px; color: var(--text); }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); flex: none; }
   .dot.ok { background: var(--ok); }
+  .sig { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; margin-left: 4px; }
+  .sig i { width: 3px; background: var(--border); border-radius: 1px; }
+  .sig i:nth-child(1) { height: 4px; } .sig i:nth-child(2) { height: 7px; } .sig i:nth-child(3) { height: 10px; } .sig i:nth-child(4) { height: 14px; }
+  .sig.l1 i:nth-child(-n+1), .sig.l2 i:nth-child(-n+2), .sig.l3 i:nth-child(-n+3), .sig.l4 i:nth-child(-n+4) { background: var(--sigc, var(--ok)); }
+  .sig.l1 { --sigc: var(--bad); } .sig.l2 { --sigc: var(--warn); }
+  .sig-ms { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; min-width: 44px; }
   .dot.warn { background: var(--warn); }
 
   .grid { display: grid; gap: 20px; margin-bottom: 20px; }
@@ -58,6 +64,9 @@
   .value .unit { color: var(--muted); font-weight: 600; }
   .sub { color: var(--dim); font-size: 12px; margin-top: 6px; }
   .sub.bad { color: var(--bad); }
+  .home-dist { color: var(--cyan); font-size: 13px; }
+  :root { --mono: ui-monospace, "SF Mono", "Roboto Mono", "Cascadia Mono", Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace; }
+  .num, #range, #sig-ms, #home-dist, #clock, #rec-text, #zoom-val, #measure-val, #lidar-scale, #mark-num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.2px; }
 
   .panel {
     position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 10px;
@@ -122,6 +131,34 @@
   .tag { position: absolute; left: 12px; top: 10px; font-size: 12px; color: var(--cyan);
     background: rgba(11,18,32,.75); padding: 3px 8px; border-radius: 6px; z-index: 2; }
   .tag.right { left: auto; right: 12px; cursor: pointer; user-select: none; }
+  .tag.vu { width: 46px; height: 22px; padding: 0 6px; display: inline-flex; align-items: center; position: relative; left: 0; top: 0; right: auto; bottom: auto; cursor: default; }
+  .tag.vu::before { content: ""; position: absolute; left: 6px; right: 6px; top: 9px; height: 4px; border-radius: 2px; background: var(--border); }
+  .tag.vu i { position: absolute; left: 6px; top: 9px; height: 4px; border-radius: 2px; background: var(--ok); width: 0; transition: width .12s; }
+  .tag.vu i.hot { background: var(--bad); }
+  .tag.vu b { position: absolute; top: 5px; width: 2px; height: 12px; background: var(--warn); }
+  body.fs .tag.vu { height: 20px; padding: 0 6px; }
+  body.fs .tag.vu::before, body.fs .tag.vu i { top: 7px; }
+  body.fs .tag.vu b { top: 3px; }
+  .thr-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .thr-row input { flex: 1; min-width: 0; accent-color: var(--warn); }
+  .nr-btn { margin-left: auto; flex: none; display: flex; align-items: center; gap: 8px; font: inherit; font-size: 12px; font-weight: 600;
+    padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+  .nr-btn i { position: relative; width: 38px; height: 22px; border-radius: 999px; background: #3a4357; transition: background .15s; }
+  .nr-btn i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #cbd5e1; transition: left .15s; }
+  .nr-btn b { width: 74px; text-align: right; }
+  .nr-lab { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nr-btn.on { color: var(--cyan); }
+  .nr-btn.on i { background: var(--cyan); }
+  .nr-btn.on i::after { left: 19px; background: #fff; }
+  .snd-hint { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 4; background: rgba(9,13,22,.85);
+    border: 1px solid var(--cyan); color: var(--text); border-radius: 999px; padding: 7px 14px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  body.fs .snd-hint { bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
+  #cam-panel.rg-up #range { top: 44px; bottom: auto; }
+  body.fs #cam-panel.rg-up #range { top: calc(44px + env(safe-area-inset-top, 0px)); bottom: auto; }
+  .tag.range { cursor: default; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .tag.range.warn { color: var(--warn); }
+  .tag.range.bad { color: #fff; background: var(--bad); }
+  body.fs .tag.range { right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); font-size: 11px; padding: 3px 7px; }
   .tag.bottom { top: auto; bottom: 10px; cursor: pointer; user-select: none; }
   .tag[hidden] { display: none !important; }
   .dev[hidden] { display: none !important; }
@@ -142,16 +179,45 @@
   #measure-bar i, #mark-bar i { min-width: 0; padding: 4px 10px; font-weight: 600; white-space: nowrap; }
   #lidar-panel.tight #lidar-scale { top: 44px; }
   #lidar-panel.narrow #map-zoom { left: 12px; transform: none; top: 44px; }
+  .replay-bar { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 6; background: rgba(9,13,22,.92); border: 1px solid var(--border);
+    border-radius: 10px; padding: 7px 9px; display: flex; flex-direction: column; gap: 5px; }
+  .replay-bar[hidden] { display: none; }
+  .hold-bar { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 7; background: #2a0a0e; border: 1px solid var(--bad);
+    border-radius: 10px; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .hold-bar[hidden] { display: none; }
+  #lidar-panel.holding #map-home { visibility: hidden; }
+  .hold-bar span { flex: 1 1 100%; min-width: 0; color: #fca5a5; font-weight: 700; font-size: 14px; }
+  .hold-bar button { background: var(--card2, #1b2335); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; padding: 7px 8px; cursor: pointer; flex: 1 1 0; min-width: 0; white-space: nowrap; }
+  .hold-bar button.go { flex-grow: 1.6; background: var(--cyan); color: #04121a; border-color: var(--cyan); }
+  .rp-top { display: flex; gap: 10px; align-items: baseline; font-size: 12px; min-width: 0; }
+  .rp-top .num { color: var(--cyan); font-size: 13px; flex: none; }
+  #rp-ev { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #rp-ev.alarm { color: var(--bad); font-weight: 600; }
+  .rp-row { display: flex; gap: 6px; align-items: center; }
+  .rp-row input { flex: 1; min-width: 0; accent-color: var(--cyan); }
+  .rp-row button { background: var(--card2, #1b2335); color: var(--text); border: 1px solid var(--border); border-radius: 7px; font: inherit; font-size: 13px; padding: 4px 8px; cursor: pointer; flex: none; }
+  #lidar-panel.replaying #map-home, #lidar-panel.replaying #map-stop, #lidar-panel.replaying #map-explore,
+  #lidar-panel.replaying #map-follow, #lidar-panel.replaying #map-new, #lidar-panel.replaying #measure-bar,
+  #lidar-panel.replaying #mark-edit { display: none !important; }
   #lidar-panel.narrow .tag.mid2 { top: 80px; }
   #lidar-panel.narrow2 #map-explore { top: 80px; }
   #lidar-panel.narrow2 .tag.mid2 { top: 116px; }
   #measure-bar b, #mark-bar b { color: var(--cyan); border-left: 1px solid var(--border); }
+  #map-zoom:not(.open) .plan-btn { display: none; }
+  .seg b.more-btn { border-left: 1px solid var(--border); padding: 2px 9px; font-size: 13px; color: var(--cyan); }
   .seg b.plan-btn { border-left: 1px solid var(--border); padding: 2px 8px; font-size: 14px; line-height: 1; display: flex; align-items: center; }
   .mini-btn.danger { color: var(--bad); }
   #off-screen { position: fixed; inset: 0; z-index: 100; background: rgba(5,8,15,.94); display: none;
     flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; gap: 10px; }
   #off-screen.on { display: flex; }
   #off-screen b { font-size: 22px; }
+  #off-screen b { font-size: 26px; }
+  #off-screen #off-count { font-size: 104px; font-weight: 800; line-height: 1; margin: 14px 0 10px; color: #f5f8ff; font-variant-numeric: tabular-nums; }
+  #off-screen #off-count small { display: block; font-size: 20px; font-weight: 500; color: #9fb0c8; margin-top: 8px; }
+  #off-screen #off-text { max-width: 420px; line-height: 1.45; }
+  #off-screen.ok { background: linear-gradient(160deg, #46c48d, #2b9f71); }
+  #off-screen.ok b, #off-screen.ok #off-count, #off-screen.ok #off-text { color: #f6fffa; }
+  #off-screen.ok #off-count { font-size: 120px; }
   #off-screen span { color: var(--muted); font-size: 15px; max-width: 420px; line-height: 1.5; }
   .tag.right2.on { background: var(--accent); color: #fff; }
   .tag.mid2 { left: 50%; transform: translateX(-50%); top: 40px; cursor: pointer; user-select: none; }
@@ -191,6 +257,15 @@
   #lidar-canvas { width: 100%; height: 100%; display: block; }
 
   .dev { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; }
+  #mis-ask { margin: 0 0 12px; background: linear-gradient(135deg,#1d3a5f,#173049); border: 1px solid #2f80d1; border-radius: 12px; padding: 12px 14px; }
+  #mis-ask .q { font-size: 14px; line-height: 1.4; }
+  #mis-ask .bb { display: flex; gap: 8px; margin-top: 10px; }
+  #mis-ask .bb button { flex: 1; border: 0; border-radius: 8px; padding: 10px 6px; font-size: 14px; background: #243049; color: var(--text, #e6ebf5); cursor: pointer; }
+  #mis-ask .bb button.p, .mis-row button { background: #2f80d1; color: #fff; }
+  .mis-row { display: flex; align-items: center; gap: 10px; background: #1a2a42; border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+  .mis-row .dot { margin-top: 0; background: #2f80d1; }
+  .mis-row > div { flex: 1; min-width: 0; }
+  .mis-row button { border: 0; border-radius: 7px; padding: 6px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
   .dev .dot { margin-top: 6px; }
   .dev-name { font-size: 15px; }
   .dev-info { color: var(--muted); font-size: 12px; margin-top: 2px; word-break: break-word; }
@@ -255,31 +330,185 @@
     .rec-table th, .rec-table td { padding: 9px 5px; }
     .link-btn { padding: 7px 9px; margin-left: 4px; }
   }
+
+  /* ===== Новый стиль 2026 ===== */
+  :root {
+    --bg: #070B10; --card: #0B121A; --card-2: #121D2A; --border: #1C2A38;
+    --text: #E8EEF5; --muted: #93A3B5; --dim: #6E7F92;
+    --accent: #3DE6B4; --on-accent: #06231B; --ok: #3DE6B4; --bad: #E5484D; --warn: #F5A524; --cyan: #3DE6B4;
+    --glass: rgba(4,8,12,.62);
+    --font: "Inter", "Segoe UI", -apple-system, Roboto, Arial, sans-serif;
+    --head: "Unbounded", "Montserrat", "Segoe UI", -apple-system, Roboto, Arial, sans-serif;
+  }
+  html, body { background: radial-gradient(1200px 600px at 78% -12%, #10303A 0%, var(--bg) 60%) fixed, var(--bg); }
+  body { font-family: var(--font); }
+  *, *::before, *::after { cursor: url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 64 64"%3E%3Cg transform="rotate(135 32 32)"%3E%3Cpath d="M28,30 L23,44 M36,30 L41,44" stroke="#3A4450" stroke-width="4" stroke-linecap="round" fill="none"/%3E%3Cpath d="M 25,27 L 11.5,40 L 11.5,52.5 L 20,61 L 25,56 L 20.5,51 L 20.5,44 L 30,35 Z" fill="#E9EDF1" stroke="#0B1016" stroke-width="2.2" stroke-linejoin="round"/%3E%3Cpath d="M 11.5,47 L 11.5,52.5 L 20,61 L 25,56 L 20.5,51 L 20.5,47 Z" fill="#3DE6B4" stroke="#0B1016" stroke-width="1" stroke-linejoin="round"/%3E%3Cpath d="M 39,27 L 52.5,40 L 52.5,52.5 L 44,61 L 39,56 L 43.5,51 L 43.5,44 L 34,35 Z" fill="#E9EDF1" stroke="#0B1016" stroke-width="2.2" stroke-linejoin="round"/%3E%3Cpath d="M 52.5,47 L 52.5,52.5 L 44,61 L 39,56 L 43.5,51 L 43.5,47 Z" fill="#3DE6B4" stroke="#0B1016" stroke-width="1" stroke-linejoin="round"/%3E%3Crect x="27" y="4" width="10" height="20" rx="3" fill="#E9EDF1" stroke="#0B1016" stroke-width="2.2"/%3E%3Crect x="30" y="8" width="4" height="11" rx="1.5" fill="#3DE6B4" stroke="#0B1016" stroke-width="1.2"/%3E%3Ccircle cx="32" cy="28" r="9" fill="#E9EDF1" stroke="#0B1016" stroke-width="2.2"/%3E%3Ccircle cx="32" cy="28" r="5.5" fill="#3DE6B4" stroke="#0B1016" stroke-width="1.4"/%3E%3Ccircle cx="30.3" cy="26.3" r="1.6" fill="#fff"/%3E%3C/g%3E%3C/svg%3E") 10 10, pointer !important; }
+  *:active { cursor: url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 64 64"%3E%3Cg transform="rotate(135 32 32)"%3E%3Cpath d="M28,30 L23,44 M36,30 L41,44" stroke="#3A4450" stroke-width="4" stroke-linecap="round" fill="none"/%3E%3Cpath d="M 26,28 L 19,38 L 21,50 L 30,61 L 32.5,58.5 L 26.5,50 L 25.5,40 L 30,34 Z" fill="#E9EDF1" stroke="#0B1016" stroke-width="2.2" stroke-linejoin="round"/%3E%3Cpath d="M 20.4,46 L 21,50 L 30,61 L 32.5,58.5 L 26.5,50 L 26,46 Z" fill="#3DE6B4" stroke="#0B1016" stroke-width="1" stroke-linejoin="round"/%3E%3Cpath d="M 38,28 L 45,38 L 43,50 L 34,61 L 31.5,58.5 L 37.5,50 L 38.5,40 L 34,34 Z" fill="#E9EDF1" stroke="#0B1016" stroke-width="2.2" stroke-linejoin="round"/%3E%3Cpath d="M 43.6,46 L 43,50 L 34,61 L 31.5,58.5 L 37.5,50 L 38,46 Z" fill="#3DE6B4" stroke="#0B1016" stroke-width="1" stroke-linejoin="round"/%3E%3Crect x="27" y="4" width="10" height="20" rx="3" fill="#E9EDF1" stroke="#0B1016" stroke-width="2.2"/%3E%3Crect x="30" y="8" width="4" height="11" rx="1.5" fill="#3DE6B4" stroke="#0B1016" stroke-width="1.2"/%3E%3Ccircle cx="32" cy="28" r="9" fill="#E9EDF1" stroke="#0B1016" stroke-width="2.2"/%3E%3Ccircle cx="32" cy="28" r="5.5" fill="#3DE6B4" stroke="#0B1016" stroke-width="1.4"/%3E%3Ccircle cx="30.3" cy="26.3" r="1.6" fill="#fff"/%3E%3C/g%3E%3C/svg%3E") 10 10, pointer !important; }
+  header { border-bottom: 0; padding: 18px 4px 10px; margin-bottom: 14px; }
+  header h1 { font-family: var(--head); font-size: 20px; letter-spacing: .3px; gap: 12px; }
+  .logo { width: 40px; height: 40px; border-radius: 12px; background: var(--accent); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 24px rgba(61,230,180,.28); flex: none; }
+  .tabs { background: #0E1620; border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px; }
+  .tab { background: transparent; border: 0; border-radius: 9px; color: var(--muted); padding: 8px 16px; }
+  .tab.on { background: #1A2A3A; color: var(--text); }
+  .head-right { gap: 14px; }
+  .conn { background: #0E1620; border: 1px solid var(--border); border-radius: 999px; padding: 6px 13px; font-size: 13px; }
+  .dot.ok { box-shadow: 0 0 10px var(--ok); }
+  #clock { color: #C9D4E0; font-size: 15px; }
+  .logout { border: 1px solid var(--border); border-radius: 10px; padding: 7px 13px; font-size: 13px; }
+  .grid { gap: 16px; margin-bottom: 16px; }
+  .card { border-radius: 22px; padding: 18px; }
+  .card-title { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+  .card-title .mini-btn { text-transform: none; letter-spacing: 0; }
+  .value { font-family: var(--head); font-size: 28px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .sub.bad { color: var(--warn); }
+  .home-dist { color: var(--accent); font-size: 14px; }
+  .panel { border-radius: 22px; background: #060A0F; }
+  .panel img { background: #04070A; }
+  .tag { background: var(--glass); border: 1px solid rgba(255,255,255,.12); color: var(--text); border-radius: 10px; padding: 5px 10px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .tag.on, .tag.right2.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .tagrow { gap: 6px; }
+  .tagrow .tag { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; font-size: 13px; }
+  .tagrow .tag em { font-style: normal; }
+  .tag.seg { padding: 3px; gap: 2px; border-radius: 12px; }
+  .seg b { border-radius: 9px; padding: 5px 12px; }
+  .seg b.on { background: #1A2A3A; color: var(--text); }
+  .seg i { color: #C9D4E0; }
+  .tag.range { color: var(--text); }
+  .tag.range.warn { color: var(--warn); border-color: rgba(245,165,36,.45); }
+  .tag.range.bad { background: var(--bad); border-color: var(--bad); }
+  .rec-btn { background: var(--glass); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 7px 12px; backdrop-filter: blur(6px); }
+  .rec-btn.on { background: var(--bad); }
+  .mini-btn { color: #C9D4E0; background: transparent; border: 1px solid var(--border); border-radius: 9px; padding: 6px 11px; }
+  .mini-btn.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .mini-btn.danger { color: #FF8A8E; background: #2A1215; border-color: #4A1D22; }
+  #mis-ask { background: linear-gradient(90deg, #0F2A33, #0E1A26); border: 1px solid #1E4A52; border-radius: 16px; padding: 14px 16px; }
+  #mis-ask .bb button { background: #18283A; border-radius: 10px; font-weight: 600; }
+  #mis-ask .bb button.p, .mis-row button { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .mis-row { background: #0F2230; border-radius: 12px; }
+  .mis-row .dot { background: #4CA3FF; }
+  .dev { background: #070B10; border-radius: 12px; padding: 9px 11px; margin-top: 8px; }
+  .dev-name { font-size: 14px; }
+  .thr-row input { accent-color: var(--accent); }
+  .nr-btn.on i { background: var(--accent); }
+  .nr-btn.on i::after { background: var(--on-accent); }
+  .nr-btn.on { color: #C9D4E0; }
+  .pad { grid-template-columns: repeat(3, 1fr); max-width: 460px; margin: 0 auto; gap: 10px; }
+  .btn { white-space: nowrap; }
+  .btn { background: #18283A; border: 0; border-bottom: 3px solid #0A121B; border-radius: 14px; }
+  .btn kbd { border: 0; background: #0E1620; color: var(--muted); }
+  .btn.active { background: var(--accent); color: var(--on-accent); border-bottom-color: #1E9C78; }
+  .btn.active kbd { color: var(--on-accent); background: rgba(255,255,255,.35); }
+  .padhelp { border-top: 0; background: #070B10; border-radius: 12px; padding: 10px 12px; line-height: 1.5; }
+  .hint { color: var(--muted); }
+  .hint.bad { color: var(--warn); }
+  #toast { background: rgba(14,22,32,.94); border-radius: 12px; padding: 9px 14px; }
+  #toast.bad { color: #FFB3B5; border-color: #6B2228; }
+  .snd-hint { background: var(--accent); color: var(--on-accent); border: 0; font-weight: 600; }
+  .hold-bar { background: #2A1215; border-color: #6B2228; border-radius: 16px; }
+  .hold-bar button { background: #18283A; border: 0; border-radius: 10px; }
+  .hold-bar button.go { background: var(--accent); color: var(--on-accent); }
+  #hold-stop { background: var(--bad); color: #fff; }
+  .replay-bar { background: rgba(14,22,32,.95); border-radius: 14px; }
+  .rp-row button { background: #18283A; border: 0; border-radius: 9px; }
+  .rp-row input { accent-color: var(--accent); }
+  #measure-bar, #mark-bar, #mark-edit { bottom: 72px; }
+  #measure-bar b, #mark-bar b, #mark-edit b { color: var(--accent); }
+  #mark-edit b.danger { color: #FF8A8E; }
+  .tools { position: absolute; left: 10px; top: 52px; z-index: 3; display: none; flex-direction: column; gap: 4px; padding: 4px;
+    background: rgba(7,11,16,.88); border: 1px solid var(--border); border-radius: 16px; max-height: calc(100% - 128px); overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+  .tools::-webkit-scrollbar { display: none; width: 0; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #3DE6B4; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #6FF0C9; background-clip: padding-box; }
+  ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  ::-webkit-scrollbar-corner { background: transparent; }
+  @supports (-moz-appearance: none) { * { scrollbar-color: #3DE6B4 transparent; scrollbar-width: thin; } .tools { scrollbar-width: none; } }
+
+  @media (min-width: 861px) { .panel { height: 420px; } }
+  #lidar-panel.map .tools { display: flex; }
+  .tools b { width: 60px; padding: 7px 0 5px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    color: #C9D4E0; font-weight: 500; font-size: 10px; user-select: none; flex: none; }
+  .tools b em { font-style: normal; }
+  .tools b.on { background: var(--accent); color: var(--on-accent); }
+  .tools:not(.open) .plan-btn { display: none; }
+  .tools .tool-tog { height: 30px; padding: 0; justify-content: center; background: #18283A; font-size: 14px; color: var(--muted); border-left: 0; }
+  .dock { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 3; display: flex; gap: 4px; padding: 4px;
+    background: rgba(7,11,16,.88); border: 1px solid var(--border); border-radius: 16px; }
+  .dock .tag { position: static; transform: none; display: inline-flex; align-items: center; justify-content: center; min-width: 46px; padding: 10px 16px; font-size: 14px; font-weight: 600;
+    border: 0; border-radius: 12px; background: #18283A; backdrop-filter: none; }
+  .dock #map-explore { background: var(--accent); color: var(--on-accent); }
+  .dock #map-explore.on { background: #1E9C78; }
+  .dock .tag.stop { background: var(--bad); color: #fff; }
+  .dock:not(:has(.tag:not([hidden]))) { display: none; }
+  #lidar-panel.holding #map-home { display: none; }
+  #off-screen { background: rgba(7,11,16,.96); }
+  #off-screen.ok { background: linear-gradient(160deg, #3DE6B4, #1E9C78); }
+  #off-screen.ok b, #off-screen.ok #off-count, #off-screen.ok #off-text { color: #06231B; }
+  .link-btn { background: #18283A; border: 0; border-radius: 10px; }
+  body.fs #cam-panel, body.fs #lidar-panel { border-radius: 0; }
+  body.fs .dock { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  body.quiet { --on-accent: #fff; }
+  html:has(body.quiet), body.quiet { background: var(--bg); }
+  body.quiet .dev, body.quiet .padhelp { background: var(--card-2); }
+  body.quiet .panel { background: var(--card); }
+  body.quiet .tabs, body.quiet .conn, body.quiet .logout { background: var(--card); border-color: var(--border); }
+  body.quiet .tab.on, body.quiet .mis-row, body.quiet .btn, body.quiet .dock .tag, body.quiet .tools .tool-tog, body.quiet .seg b.on { background: var(--card-2); }
+  body.quiet .tools, body.quiet .dock { background: rgba(20,9,9,.92); border-color: var(--border); }
+  body.quiet #mis-ask { background: var(--card-2); border-color: var(--border); }
+  body.quiet .nr-btn.on i, body.quiet .logo, body.quiet .dock #map-explore, body.quiet .tools b.on { background: var(--accent); color: #fff; }
+  body.quiet .logo { box-shadow: none; }
+  body.quiet .logo svg * { stroke: #fff; }
+  body.quiet .logo svg circle { fill: #fff; }
+  body.quiet .mis-row .dot { background: var(--cyan); }
+  body.quiet ::-webkit-scrollbar-thumb, html:has(body.quiet)::-webkit-scrollbar-thumb { background: #8f1d1d; background-clip: padding-box; }
+  body.quiet .dock .tag.stop { background: var(--bad); color: #fff; }
+  #night-btn { display: inline-flex; align-items: center; gap: 6px; }
+  #night-btn em { font-style: normal; }
+  body.fs #compass { top: 46px !important; bottom: auto !important; }
+  @media (max-width: 860px) {
+    header h1 { font-size: 16px; }
+    .logo { width: 34px; height: 34px; border-radius: 10px; }
+    .logo svg { width: 19px; height: 19px; }
+    .conn { padding: 5px 10px; }
+    .tagrow .tag em { display: none; }
+    .card { border-radius: 18px; padding: 14px; }
+    .panel { border-radius: 18px; }
+    .dock .tag { padding: 10px 12px; font-size: 13px; }
+    .tools b { width: 52px; font-size: 9px; }
+    #lidar-panel #map-zoom { left: auto; right: 12px; transform: none; top: 50px; }
+    #lidar-panel .tag.mid2 { left: auto; right: 12px; transform: none; top: 92px; }
+    #lidar-panel.map { height: 430px; }
+  }
 </style>
 </head>
 <body>
-  <div id="off-screen"><b id="off-title">Робот выключается…</b><span id="off-text">Подождите 30 секунд. Когда зелёная лампочка на Raspberry перестанет мигать, можно отключать питание.</span></div>
+  <div id="off-screen"><b id="off-title">Робот выключается…</b><span id="off-count"></span><span id="off-text">Не трогайте рычажок, пока здесь не станет зелёным.</span></div>
   <header>
     <div class="head-left">
-      <h1>🤖 Робот-разведчик</h1>
+      <h1><span class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#06231B" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5V3.5"/><circle cx="12" cy="2.8" r="1" fill="#06231B"/><rect x="5.5" y="6.5" width="13" height="8" rx="2.5"/><circle cx="9.5" cy="10.5" r="1.4" fill="#06231B"/><circle cx="14.5" cy="10.5" r="1.4" fill="#06231B"/><rect x="3" y="16" width="18" height="5.5" rx="2.75"/><circle cx="7" cy="18.75" r=".6" fill="#06231B"/><circle cx="12" cy="18.75" r=".6" fill="#06231B"/><circle cx="17" cy="18.75" r=".6" fill="#06231B"/></svg></span>Робот-разведчик</h1>
       <nav class="tabs">
         <button class="tab on" data-tab="main">Управление</button>
         <button class="tab" data-tab="recs">Архив</button>
       </nav>
     </div>
     <div class="head-right">
-      <span class="conn"><span class="dot" id="conn-dot"></span><span id="conn-text">Не подключён</span></span>
+      <span class="conn"><span class="dot" id="conn-dot"></span><span id="conn-text">Не подключён</span><span class="sig" id="sig" title="Связь с роботом"><i></i><i></i><i></i><i></i></span><span class="sig-ms" id="sig-ms"></span></span>
       <span id="clock">--:--:--</span>
       <a href="/logout" class="logout" title="Выйти с сайта (снова спросит пароль)">Выйти</a>
     </div>
   </header>
 
   <div id="page-main">
+  <div id="mis-ask" hidden><div class="q"><b>Робот включён.</b> Продолжаем <b>Разведку <span id="mis-n1"></span></b> или вы на новом месте?</div>
+    <div class="bb"><button class="p" id="mis-new1">＋ Новая разведка</button><button id="mis-go">Продолжить <span id="mis-n2"></span></button></div></div>
   <section class="grid row-cards">
     <div class="card">
-      <div class="card-title">🧭 Движение</div>
+      <div class="card-title">Движение</div>
       <div class="value" id="motion">Стоп</div>
       <div class="sub" id="motion-sub">Нет данных</div>
+      <div class="sub home-dist" id="home-dist" hidden></div>
     </div>
   </section>
 
@@ -291,10 +520,14 @@
       <canvas id="compass" title="Север: куда смотрел робот, когда начиналась карта"></canvas>
       <div class="tagrow">
         <span class="tag" id="fs-btn" title="Камера и лидар на весь экран">Весь экран</span>
-        <span class="tag" id="night-btn" title="Ночной режим: чёрно-белая картинка ярче">🌙</span>
-        <span class="tag" id="snap-btn" title="Снимок в разведдонесение">📷</span>
+        <span class="tag" id="night-btn" title="Ночной режим: чёрно-белая картинка ярче"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><em>Ночь</em></span>
+        <span class="tag" id="snap-btn" title="Снимок в разведдонесение"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg><em>Снимок</em></span>
+        <span class="tag" id="snd-btn" hidden title="Звук с робота в телефоне: вкл/выкл (в запись звук идёт всегда)">🔊</span>
+        <span class="tag vu" id="vu" hidden title="Громкость у робота. Чёрточка: порог тревоги"><i id="vu-fill"></i><b id="vu-thr"></b></span>
         <span class="tag" id="quiet-btn-fs" title="Скорость ограничена, звуки выключены">Тишина</span>
       </div>
+      <span class="snd-hint" id="snd-hint" hidden>🔊 Нажмите, чтобы включить звук</span>
+      <span class="tag bottom right range" id="range" hidden title="Сколько до препятствия впереди (от носа робота)"></span>
       <div id="toast"></div>
       <img id="cam" alt="Видео с камеры">
       <div class="placeholder" id="cam-ph">Камера не подключена<small id="cam-why"></small></div>
@@ -303,15 +536,18 @@
       <span class="tag seg" id="view-seg"><b data-view="lidar" class="on">Лидар</b><b data-view="map">Карта</b></span>
       <span class="tag right" id="lidar-scale" title="Нажмите, чтобы изменить масштаб">радиус 2 м</span>
       <span class="tag right" id="map-new" hidden>Новая карта</span>
-      <span class="tag seg mid" id="map-zoom" hidden><b data-z="-1">−</b><i id="zoom-val">×1</i><b data-z="1">+</b><b id="map-mark" class="plan-btn" title="Метки: нажмите сюда, потом на карту. Нажмите на метку, чтобы подписать или удалить">📍</b><b id="map-measure" class="plan-btn" title="Измерить: 2 точки: длина, 3 и больше: площадь">📐</b><b id="map-plan" class="plan-btn" title="Сохранить план (картинка с сеткой в метрах)">💾</b><b id="map-report" class="plan-btn" title="Разведдонесение: отчёт с планом, путём, метками и снимками">📄</b></span>
+      <span class="tag seg mid" id="map-zoom" hidden><b data-z="-1">−</b><i id="zoom-val">×1</i><b data-z="1">+</b></span>
+      <div class="tools" id="map-tools"><b id="map-mark" class="plan-btn" title="Метки: нажмите сюда, потом на карту. Нажмите на метку, чтобы подписать или удалить"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg><em>Метка</em></b><b id="map-measure" class="plan-btn" title="Измерить: 2 точки: длина, 3 и больше: площадь"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg><em>Линейка</em></b><b id="map-replay" class="plan-btn" title="Повтор разведки: весь маршрут ускоренно"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 3v4h4"/><path d="M10.5 9l4 3-4 3z"/></svg><em>Повтор</em></b><b id="map-plan" class="plan-btn" title="Сохранить план (картинка с сеткой в метрах)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><em>Карта</em></b><b id="map-report" class="plan-btn" title="Разведдонесение: отчёт с планом, путём, метками и снимками"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg><em>Донесение</em></b><b id="map-more" class="more-btn tool-tog" title="Инструменты: метки, линейка, план, донесение, повтор">▸</b></div>
       <span class="tag seg bottom mid" id="measure-bar" hidden><i id="measure-val">Нажимайте на углы</i><b id="measure-undo" title="Убрать последнюю точку">↶</b><b id="measure-done">Готово</b></span>
       <span class="tag seg bottom mid" id="mark-bar" hidden><i>Нажмите, где поставить метку</i><b id="mark-done">Готово</b></span>
       <span class="tag bottom mid" id="mark-edit" hidden><i id="mark-num">1</i><input id="mark-name" type="text" maxlength="30" placeholder="Подпись" enterkeyhint="done" autocomplete="off"><b id="mark-ok">OK</b><b id="mark-del" class="danger" title="Удалить метку">✕</b></span>
       <span class="tag mid2" id="map-follow" hidden>К роботу</span>
-      <span class="tag right2" id="map-explore" hidden title="Робот сам ездит туда, где на карте пусто, потом возвращается домой">Исследовать</span>
-      <span class="tag bottom" id="sound-btn" title="Звук выключен. Нажмите: пищать, когда что-то движется рядом с роботом">🔇</span>
-      <span class="tag bottom right big" id="map-home" hidden>Домой</span>
-      <span class="tag bottom mid big stop" id="map-stop" hidden>Стоп</span>
+      <div class="dock" id="map-dock"><span class="tag bottom" id="sound-btn" title="Звук выключен. Нажмите: пищать, когда что-то движется рядом с роботом">🔇</span><span class="tag right2" id="map-explore" hidden title="Разведка: робот сам объезжает помещение, при угрозе останавливается и ждёт команды, в конце возвращается домой">Разведка</span><span class="tag bottom right big" id="map-home" hidden>Домой</span><span class="tag bottom mid big stop" id="map-stop" hidden>Стоп</span></div>
+      <div class="hold-bar" id="hold-bar" hidden><span>⚠ Угроза. Робот ждёт команды</span><button class="go" id="hold-go">Продолжить</button><button id="hold-home">Домой</button><button id="hold-stop">Стоп</button></div>
+      <div class="replay-bar" id="replay-bar" hidden>
+        <div class="rp-top"><span class="num" id="rp-time">00:00:00</span><span id="rp-ev"></span></div>
+        <div class="rp-row"><button id="rp-play" title="Пуск / пауза">⏸</button><input type="range" id="rp-pos" min="0" max="1000" value="0"><button id="rp-speed" class="num" title="Скорость">×10</button><button id="rp-close" title="Закрыть повтор">✕</button></div>
+      </div>
       <canvas id="lidar-canvas"></canvas>
       <div class="placeholder" id="lidar-ph">Лидар не подключён<small id="lidar-why"></small></div>
     </div>
@@ -319,15 +555,20 @@
 
   <section class="grid row-bottom">
     <div class="card dev-card">
-      <div class="card-title">🔌 Устройства<span class="mini-btn danger" id="off-btn" title="Правильно выключить Raspberry, потом можно отключать питание">Выключить робота</span></div>
+      <div class="card-title">Устройства<span class="mini-btn danger" id="off-btn" title="Правильно выключить Raspberry, потом можно отключать питание">Выключить робота</span></div>
       <div class="dev"><span class="dot" id="d-megapi"></span><div><div class="dev-name">Моторы</div><div class="dev-info" id="i-megapi"></div></div></div>
       <div class="dev"><span class="dot" id="d-camera"></span><div><div class="dev-name">Камера</div><div class="dev-info" id="i-camera"></div></div></div>
       <div class="dev"><span class="dot" id="d-lidar"></span><div><div class="dev-name">Лидар</div><div class="dev-info" id="i-lidar"></div></div></div>
+      <div class="dev"><span class="dot" id="d-mic"></span><div style="flex:1;min-width:0"><div class="dev-name">Микрофон</div><div class="dev-info" id="i-mic"></div>
+        <div class="thr-row" id="thr-row" hidden><span>Порог тревоги</span><input type="range" id="thr" min="-60" max="0" step="1" value="-20"><span class="num" id="thr-val">-20</span></div>
+        <div class="thr-row" id="nr-row" hidden><span class="nr-lab" title="Шумоподавление: робот запоминает гул моторов и вычитает его из звука. Голоса и резкие звуки остаются">Шумоподавление</span><button class="nr-btn on" id="nr-btn" role="switch" aria-checked="true"><b id="nr-txt">включено</b><i></i></button></div></div></div>
+      <div class="dev" id="dev-usb" hidden><span class="dot" id="d-usb"></span><div><div class="dev-name">Флешка</div><div class="dev-info" id="i-usb"></div></div></div>
       <div class="dev" id="dev-temp" hidden><span class="dot" id="d-temp"></span><div><div class="dev-name">Температура Raspberry</div><div class="dev-info" id="i-temp"></div></div></div>
+      <div class="mis-row" id="mis-row" hidden><span class="dot"></span><div><div class="dev-name">Разведка <span id="mis-n3"></span></div><div class="dev-info">всё новое сохраняется сюда</div></div><button id="mis-new2">＋ Новая</button></div>
       <div class="dev" id="dev-gamepad" hidden><span class="dot ok"></span><div><div class="dev-name">Геймпад</div><div class="dev-info" id="i-gamepad"></div></div></div>      <div class="addr" id="addr"></div>
     </div>
     <div class="card ctrl-card">
-      <div class="card-title">🕹️ Управление<span class="mini-btn" id="north-btn" title="Настроить компас: робот смотрит на север">Компас</span><span class="mini-btn" id="quiet-btn" title="Скорость ограничена, звуки выключены">Тишина</span></div>
+      <div class="card-title">Управление<span class="mini-btn" id="north-btn" title="Настроить компас: робот смотрит на север">Компас</span><span class="mini-btn" id="quiet-btn" title="Скорость ограничена, звуки выключены">Тишина</span></div>
       <div class="pad disabled" id="pad">
         <div class="btn w" data-key="w">▲ Вперёд <kbd>W</kbd></div>
         <div class="btn a" data-key="a">◀ Влево <kbd>A</kbd></div>
@@ -343,7 +584,7 @@
         <span><b>RT</b> быстрее</span>
         <span><b>A</b> стоп</span>
         <span><b>B</b> домой</span>
-        <span><b>Y</b> исследовать</span>
+        <span><b>Y</b> разведка</span>
       </div>
     </div>
   </section>
@@ -391,6 +632,7 @@
   $("night-btn").onclick = () => {
     nightActive = !nightActive;
     try { localStorage.setItem("night", nightActive ? "on" : "off"); } catch (e) {}
+    send("night " + (nightActive ? 1 : 0));
     nightUpdate();
   };
   setInterval(nightUpdate, 500);
@@ -412,7 +654,11 @@
     setConn("warn", "Подключение…");
     ws = new WebSocket(WS_URL);
     ws.onopen = () => {
+      try { ws.send("time " + Date.now()); ws.send("night " + (nightActive ? 1 : 0)); } catch (e) {}
       connected = true;
+      if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
+      lostSaved = false;
+      setTimeout(cacheReport, 1000);
       setConn("ok", "Подключён");
       $("pad").classList.remove("disabled");
       $("ctrl-hint").classList.remove("bad");
@@ -423,9 +669,12 @@
       if (m.type === "telemetry") render(m);
       else if (m.type === "state") setMotion(m.state);
       else if (m.type === "snap") toast(m.text, !m.ok);
+      else if (m.type === "pong") gotPong(m.t);
     };
     ws.onclose = () => {
+      if (connected && !lostTimer && !lostSaved) lostTimer = setTimeout(lostSave, 20000);
       connected = false;
+      rttAvg = null; pingSent = {};
       fetch("/api/status", { cache: "no-store" }).then(r => { if (r.status === 401) location.href = "/login"; }).catch(() => {});
       setConn("bad", "Не подключён");
       $("pad").classList.add("disabled");
@@ -441,6 +690,34 @@
     $("conn-dot").className = "dot " + (kind === "ok" ? "ok" : kind === "warn" ? "warn" : "");
     $("conn-text").textContent = text;
   }
+  let pingSent = {}, lastPong = 0, rttAvg = null;
+  function showSig() {
+    const el = $("sig");
+    if (!connected || Date.now() - lastPong > 3000 || rttAvg == null) {
+      el.className = "sig"; $("sig-ms").textContent = connected ? "нет ответа" : "";
+      el.title = "Связь с роботом: нет ответа"; return;
+    }
+    const r = rttAvg, lv = r < 120 ? 4 : r < 300 ? 3 : r < 700 ? 2 : 1;
+    el.className = "sig l" + lv;
+    $("sig-ms").textContent = Math.round(r) + " мс";
+    el.title = "Задержка связи с роботом: " + Math.round(r) + " мс (" + ["", "плохая", "слабая", "нормальная", "отличная"][lv] + ")";
+  }
+  function gotPong(t) {
+    const t0 = pingSent[t]; if (!t0) return;
+    delete pingSent[t];
+    const rtt = performance.now() - t0;
+    rttAvg = rttAvg == null ? rtt : rttAvg * 0.6 + rtt * 0.4;
+    lastPong = Date.now(); showSig();
+  }
+  setInterval(() => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      const id = String(Math.floor(performance.now()));
+      pingSent[id] = performance.now();
+      const ks = Object.keys(pingSent); if (ks.length > 8) delete pingSent[ks[0]];
+      ws.send("ping " + id);
+    }
+    showSig();
+  }, 1000);
   function send(cmd) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(cmd); }
 
   function setDev(name, d) {
@@ -521,6 +798,29 @@
   window.addEventListener("orientationchange", () => { if (fs) fsLayoutSoon(); });
   if (window.visualViewport) window.visualViewport.addEventListener("resize", () => { if (fs) fsLayout(); });
 
+  let misAnswered = false;
+  async function misAfterNew() {
+    try { await vdbDo("readwrite", st => st.clear()); } catch (e) {}
+    repCache = null; repImgs = {};
+    areas = []; mPts = []; redrawLidar();
+    lastReportName = "";
+  }
+  async function misNew() {
+    misAnswered = true; $("mis-ask").hidden = true;
+    try {
+      const r = await fetch("/api/mission_new", { method: "POST" });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || r.status);
+      await misAfterNew();
+      toast("Началась разведка " + d.n + ". Старые снимки и видео остались в «Архиве»");
+    } catch (e) { toast("Не получилось начать новую разведку: " + e.message, true); }
+  }
+  $("mis-new1").onclick = misNew;
+  $("mis-new2").onclick = () => { if (confirm("Начать новую разведку?\nТекущая останется в «Архиве», а карта и донесение начнутся заново.")) misNew(); };
+  $("mis-go").onclick = () => {
+    misAnswered = true; $("mis-ask").hidden = true;
+    fetch("/api/mission_use?n=" + encodeURIComponent($("mis-n2").textContent), { method: "POST" }).catch(() => {});
+  };
   let poweringOff = false;
   $("off-btn").onclick = () => {
     if (!connected) { alert("Нет связи с роботом"); return; }
@@ -528,8 +828,129 @@
     releaseAll();
     send("poweroff");
     poweringOff = true;
+    $("off-screen").classList.remove("ok");
     $("off-screen").classList.add("on");
+    $("off-title").textContent = "Робот выключается…";
+    $("off-count").textContent = "";
+    $("off-text").textContent = "Не трогайте рычажок, пока здесь не станет зелёным.";
+    let left = 25, lostSeen = false;
+    const tick = setInterval(() => {
+      if (!poweringOff) { clearInterval(tick); return; }
+      if (!lostSeen) {
+        if (connected) { $("off-count").textContent = "…"; return; }
+        lostSeen = true;
+      }
+      $("off-title").textContent = "Выключить робота рычажком можно через";
+      const w = (left % 10 === 1 && left % 100 !== 11) ? "секунду" : (left % 10 >= 2 && left % 10 <= 4 && (left % 100 < 12 || left % 100 > 14)) ? "секунды" : "секунд";
+      $("off-count").innerHTML = left + "<small>" + w + "</small>";
+      $("off-text").textContent = "Raspberry сохраняет данные и гасит систему. Пока не трогайте рычажок.";
+      if (left-- > 0) return;
+      clearInterval(tick);
+      $("off-screen").classList.add("ok");
+      $("off-title").textContent = "Можно выключать робота";
+      $("off-count").textContent = "✓";
+      $("off-text").textContent = "Щёлкните рычажком питания. Зелёная лампочка на Raspberry уже должна была погаснуть.";
+    }, 1000);
   };
+
+  const MIC_RATE = 16000;
+  let actx = null, aIn = null, aGain = null, aDest = null, aPlay = 0, aWs = null, aRetry = null, micOk = false;
+  let sndOn = true;
+  try { sndOn = localStorage.getItem("robot-snd") !== "0"; } catch (e) {}
+  function audioInit() {
+    if (actx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    actx = new AC();
+    const hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 170;
+    const lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 6500;
+    const comp = actx.createDynamicsCompressor();
+    comp.threshold.value = -30; comp.ratio.value = 4;
+    hp.connect(lp); lp.connect(comp);
+    aGain = actx.createGain(); aGain.gain.value = sndOn ? 1.6 : 0;
+    comp.connect(aGain); aGain.connect(actx.destination);
+    if (actx.createMediaStreamDestination) { aDest = actx.createMediaStreamDestination(); comp.connect(aDest); }
+    aIn = hp;
+  }
+  function audioUnlock() {
+    audioInit();
+    if (actx && actx.state !== "running") actx.resume().then(sndUi, sndUi);
+    sndUi();
+  }
+  ["pointerdown", "keydown", "touchend"].forEach(ev => document.addEventListener(ev, audioUnlock, { capture: true, passive: true }));
+  function sndUi() {
+    $("snd-btn").hidden = !micOk;
+    $("snd-btn").textContent = sndOn ? "🔊" : "🔇";
+    $("snd-hint").hidden = !(micOk && sndOn && !(actx && actx.state === "running"));
+  }
+  $("snd-btn").onclick = () => {
+    sndOn = !sndOn;
+    try { localStorage.setItem("robot-snd", sndOn ? "1" : "0"); } catch (e) {}
+    if (aGain) aGain.gain.value = sndOn ? 1.6 : 0;
+    sndUi();
+  };
+  $("snd-hint").onclick = () => { audioUnlock(); };
+  function audioChunk(buf) {
+    if (!actx || actx.state !== "running" || !buf.byteLength) return;
+    const pcm = new Int16Array(buf);
+    const ab = actx.createBuffer(1, pcm.length, MIC_RATE);
+    const ch = ab.getChannelData(0);
+    for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+    const src = actx.createBufferSource();
+    src.buffer = ab; src.connect(aIn);
+    const now = actx.currentTime;
+    if (aPlay < now + 0.02) aPlay = now + 0.12;
+    else if (aPlay > now + 0.4) return;
+    src.start(aPlay);
+    aPlay += ab.duration;
+  }
+  function audioConnect() {
+    if (aWs || !micOk) return;
+    audioInit();
+    const u = WS_URL.replace(/\/ws(\?.*)?$/, "/ws_audio");
+    try { aWs = new WebSocket(u); } catch (e) { aWs = null; return; }
+    aWs.binaryType = "arraybuffer";
+    aWs.onmessage = e => audioChunk(e.data);
+    aWs.onclose = () => { aWs = null; clearTimeout(aRetry); aRetry = setTimeout(audioConnect, 700); };
+  }
+  let thrDrag = false, thrSent = 0, lastAlertN = null, nrSent = 0;
+  const pct = db => Math.max(0, Math.min(100, (db + 60) / 60 * 100));
+  function vuShow(snd) {
+    const on = micOk && snd && snd.lvl != null;
+    $("vu").hidden = !on;
+    $("thr-row").hidden = !micOk;
+    $("nr-row").hidden = !micOk;
+    if (Date.now() - nrSent > 1500) nrShow(snd.nr !== false);
+    if (!snd) return;
+    if (!thrDrag && Date.now() - thrSent > 1500) { $("thr").value = Math.round(snd.thr); $("thr-val").textContent = Math.round(snd.thr) + " дБ"; }
+    const thr = thrDrag ? +$("thr").value : snd.thr;
+    if (on) {
+      $("vu-fill").style.width = "calc((100% - 12px) * " + pct(snd.lvl) / 100 + ")";
+      $("vu-fill").className = snd.lvl >= thr ? "hot" : "";
+      $("vu-thr").style.left = "calc(6px + (100% - 12px) * " + pct(thr) / 100 + " - 1px)";
+      $("vu").title = "Громкость у робота: " + Math.round(snd.lvl) + " дБ, порог тревоги " + Math.round(thr) + " дБ (по шкале микрофона)";
+    }
+  }
+  $("thr").oninput = () => { thrDrag = true; $("thr-val").textContent = $("thr").value + " дБ"; };
+  function nrShow(on) {
+    $("nr-btn").classList.toggle("on", on);
+    $("nr-btn").setAttribute("aria-checked", on ? "true" : "false");
+    $("nr-txt").textContent = on ? "включено" : "выключено";
+  }
+  $("nr-btn").onclick = () => {
+    const on = !$("nr-btn").classList.contains("on");
+    nrShow(on);
+    nrSent = Date.now(); send("snd_nr " + (on ? 1 : 0));
+  };
+  $("thr").onchange = () => { thrDrag = false; thrSent = Date.now(); send("snd_thr " + $("thr").value); };
+  function audioState(mic) {
+    const ok = !!(mic && mic.ok);
+    if (ok !== micOk) {
+      micOk = ok;
+      if (ok) audioConnect(); else if (aWs) { const w = aWs; aWs = null; w.onclose = null; w.close(); }
+    }
+    sndUi();
+  }
 
   let quiet = false;
   function showQuiet(on) {
@@ -548,6 +969,7 @@
     if (!confirm("Настроить компас\n\nПоверните робота носом на север (посмотрите по компасу в телефоне) и нажмите ОК.")) return;
     send("north");
   };
+  const MONO_CV = 'ui-monospace, "SF Mono", "Roboto Mono", Consolas, "DejaVu Sans Mono", monospace';
   const DIRS = ["С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ"];
   let hdgTarget = null, hdgShown = null;
   let compassKey = "", compassTick = 0;
@@ -556,7 +978,12 @@
     const pr = panel.getBoundingClientRect();
     if (!pr.width || !pr.height) return;
     const W = pr.width, H = pr.height, ch = 30;
-    const blockers = [...panel.querySelectorAll(".tagrow .tag, .rec-btn, #cam-label, #night-btn")]
+    {
+      const rg = $("range"), tr = panel.querySelector(".tagrow");
+      panel.classList.remove("rg-up");
+      if (!rg.hidden && tr && tr.getBoundingClientRect().right + 8 > rg.getBoundingClientRect().left) panel.classList.add("rg-up");
+    }
+    const blockers = [...panel.querySelectorAll(".tagrow .tag, .rec-btn, #cam-label, #night-btn, #range, #snd-hint")]
       .filter(e => e.offsetWidth && e.offsetHeight).map(e => e.getBoundingClientRect());
     const free = (x, y, w) => blockers.every(b =>
       x + w + 6 <= b.left - pr.left || x - 6 >= b.right - pr.left || y + ch + 6 <= b.top - pr.top || y - 6 >= b.bottom - pr.top);
@@ -614,8 +1041,8 @@
         }
         g.fillStyle = accent;
         g.beginPath(); g.moveTo(w / 2 - 4, h); g.lineTo(w / 2 + 4, h); g.lineTo(w / 2, h - 6); g.closePath(); g.fill();
-        g.fillStyle = text; g.font = "600 9px system-ui, sans-serif";
-        g.fillText(Math.round(hdgShown) % 360 + "°", w / 2, 17);
+        g.fillStyle = text; g.font = "600 9px " + MONO_CV + "";
+        g.fillText(String(Math.round(hdgShown) % 360).padStart(3, "0") + "°", w / 2, 17);
       } else {
         g.fillStyle = "rgba(0,0,0,.45)";
         g.beginPath(); g.roundRect ? g.roundRect(0, 0, w, h - 7, 5) : g.rect(0, 0, w, h - 7); g.fill();
@@ -632,6 +1059,7 @@
     $("motion").textContent = MOTION[state] || state;
   }
   function render(t) {
+    try { repLive(t); } catch (e) {}
     lastTelemetry = t;
     const L = t.lidar;
 
@@ -644,6 +1072,7 @@
     if (t.power_err && poweringOff) {
       $("off-screen").classList.add("on");
       $("off-title").textContent = "Не получилось выключить";
+      $("off-count").textContent = "";
       $("off-text").textContent = t.power_err + " Обновите страницу, чтобы вернуться.";
     }
     if (N && N.text) {
@@ -657,9 +1086,40 @@
       $("motion-sub").className = "sub";
     }
 
+    {
+      const hd = $("home-dist");
+      if (N && N.pose) {
+        const d = Math.hypot(N.pose[0], N.pose[1]);
+        let txt = d < 0.3 ? "Робот у базы" : "До базы " + (Math.round(d * 10) / 10).toFixed(1).replace(".", ",") + " м";
+        if (d >= 0.3 && t.compass_set && N.north != null) {
+          const b = ((N.north - Math.atan2(-N.pose[1], -N.pose[0]) * 180 / Math.PI) % 360 + 360) % 360;
+          txt += ", " + ["С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ"][Math.round(b / 45) % 8] + ", азимут " + Math.round(b) % 360 + "°";
+        }
+        hd.textContent = txt; hd.hidden = false;
+      } else hd.hidden = true;
+    }
     setDev("megapi", t.devices.megapi);
+    if (t.devices.mic) { setDev("mic", t.devices.mic); audioState(t.devices.mic); vuShow(t.snd); }
+    if (t.alert) {
+      if (lastAlertN == null) lastAlertN = t.alert.n;
+      else if (t.alert.n > lastAlertN) { lastAlertN = t.alert.n; toast("⚠ " + t.alert.text, true); }
+    }
     setDev("camera", t.devices.camera);
     setDev("lidar", t.devices.lidar);
+    const ms = t.mission;
+    if (ms) {
+      ["mis-n1", "mis-n2", "mis-n3"].forEach(id => { $(id).textContent = ms.n; });
+      $("mis-row").hidden = false;
+      $("mis-ask").hidden = !ms.ask || misAnswered;
+    }
+    const st = t.storage;
+    $("dev-usb").hidden = !st;
+    if (st) {
+      $("d-usb").className = "dot " + (st.usb ? "ok" : "warn");
+      $("i-usb").textContent = st.usb ? "подключена" + (st.free != null ? ", свободно " + String(st.free).replace(".", ",") + " ГБ" : "")
+        : (st.ro ? "не подключена! Снимки и видео пропадут после выключения" : "не подключена, всё сохраняется на карту памяти");
+      $("i-usb").style.color = st.usb ? "" : "var(--warn)";
+    }
     $("dev-temp").hidden = typeof t.temp !== "number";
     if (typeof t.temp === "number") {
       const c = t.temp;
@@ -672,6 +1132,19 @@
     const cam = t.devices.camera;
     showCamera(cam && cam.ok, cam ? cam.info : "");
 
+    {
+      const rg = $("range");
+      if (L && L.scan) {
+        const nose = L.nose || 0;
+        if (L.front == null) { rg.textContent = "Впереди свободно"; rg.className = "tag bottom right range"; }
+        else {
+          const d = Math.max(0, L.front - nose);
+          rg.textContent = "Впереди " + (d < 1 ? Math.round(d * 100) + " см" : d.toFixed(1).replace(".", ",") + " м");
+          rg.className = "tag bottom right range" + (L.blocked ? " bad" : d < 1 ? " warn" : "");
+        }
+        rg.hidden = false;
+      } else rg.hidden = true;
+    }
     if (L && L.scan) updateMoving(L.scan, t.state);
     movingDist = null;
     if (L && L.scan) for (let i = 0; i < 360; i++) {
@@ -679,7 +1152,10 @@
       if (d && isMoving(i) && (movingDist === null || d / 1000 < movingDist)) movingDist = d / 1000;
     }
     drawLidar(L && L.scan ? L : null, t.devices.lidar);
-    $("map-stop").hidden = !(view === "map" && N && N.active);
+    const holding = !!(N && N.hold) && !replay;
+    $("hold-bar").hidden = !holding;
+    $("map-stop").hidden = !(view === "map" && N && N.active) || holding;
+    $("lidar-panel").classList.toggle("holding", holding);
     $("map-explore").classList.toggle("on", !!(N && N.exploring));
     if (view === "map" && N && N.ok && (!mapImg || mapImg.v !== N.map)) loadMap();
   }
@@ -781,17 +1257,20 @@
   const REC_FPS = 15;
   let rec = null;
 
-  function recFormat() {
+  function recFormat(withAudio) {
     if (!window.MediaRecorder) return null;
     const list = [["video/mp4;codecs=avc1", "mp4"], ["video/mp4", "mp4"],
                   ["video/webm;codecs=vp9", "webm"], ["video/webm;codecs=vp8", "webm"], ["video/webm", "webm"]];
+    if (withAudio) list.unshift(["video/mp4;codecs=avc1,mp4a.40.2", "mp4"], ["video/webm;codecs=vp9,opus", "webm"], ["video/webm;codecs=vp8,opus", "webm"]);
     for (const [type, ext] of list) if (MediaRecorder.isTypeSupported(type)) return { type, ext };
     return null;
   }
 
   function startRec() {
     const img = $("cam");
-    const fmt = recFormat();
+    audioUnlock();
+    const aTrack = micOk && aDest ? aDest.stream.getAudioTracks()[0] : null;
+    const fmt = recFormat(!!aTrack);
     const cv = document.createElement("canvas");
     if (!fmt || !cv.captureStream) {
       $("rec-text").textContent = "Браузер не умеет записывать";
@@ -804,13 +1283,20 @@
     if (CAMERA_ROTATE === 180) g.setTransform(-1, 0, 0, -1, cv.width, cv.height);
     const draw = () => { try { g.filter = nightFilter(); g.drawImage(img, 0, 0, cv.width, cv.height); } catch (e) {} };
     draw();
-    const recorder = new MediaRecorder(cv.captureStream(REC_FPS), { mimeType: fmt.type, videoBitsPerSecond: 2500000 });
+    const stream = cv.captureStream(REC_FPS);
+    if (aTrack) stream.addTrack(aTrack);
+    let recorder;
+    try { recorder = new MediaRecorder(stream, { mimeType: fmt.type, videoBitsPerSecond: 2500000, audioBitsPerSecond: 64000 }); }
+    catch (e) {
+      if (aTrack) stream.removeTrack(aTrack);
+      recorder = new MediaRecorder(stream, { mimeType: recFormat(false).type, videoBitsPerSecond: 2500000 });
+    }
     const chunks = [];
     recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     const startedAt = new Date();
     recorder.onstop = () => saveRec(chunks, fmt, startedAt);
     recorder.start(1000);
-    rec = { recorder, started: Date.now(),
+    rec = { recorder, started: Date.now(), sound: !!aTrack && stream.getAudioTracks().length > 0,
             drawTimer: setInterval(draw, 1000 / REC_FPS),
             clockTimer: setInterval(recClock, 500) };
     $("rec-btn").classList.add("on");
@@ -830,7 +1316,7 @@
   function recClock() {
     if (!rec) return;
     const s = Math.floor((Date.now() - rec.started) / 1000);
-    $("rec-text").textContent = "Стоп " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    $("rec-text").textContent = "Стоп " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + (rec.sound ? "" : " · без звука");
   }
 
   let noteTimer = null;
@@ -860,12 +1346,91 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
+  const VC_MAX = 1024 * 1024 * 1024, VC_AGE = 24 * 3600 * 1000;
+  let vdb = null, lostMode = false, recDone = null;
+  function vdbOpen() {
+    if (!vdb) vdb = new Promise(res => {
+      try {
+        const r = indexedDB.open("robot-cache", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("videos", { keyPath: "name" });
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+    return vdb;
+  }
+  async function vdbDo(mode, fn) {
+    const db = await vdbOpen();
+    if (!db) return null;
+    return new Promise(res => {
+      try {
+        const tx = db.transaction("videos", mode), q = fn(tx.objectStore("videos"));
+        tx.oncomplete = () => res(q && q.result !== undefined ? q.result : true);
+        tx.onerror = tx.onabort = () => res(null);
+      } catch (e) { res(null); }
+    });
+  }
+  const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crcPart(c, b) { for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return c; }
+  async function crcBlob(blob) {
+    let c = 0xFFFFFFFF;
+    for (let o = 0; o < blob.size; o += 4194304) c = crcPart(c, new Uint8Array(await blob.slice(o, o + 4194304).arrayBuffer()));
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  async function vcacheAdd(name, blob) {
+    try {
+      const crc = await crcBlob(blob);
+      if (!await vdbDo("readwrite", st => st.put({ name, blob, crc, size: blob.size, t: Date.now() }))) return false;
+      const all = (await vdbDo("readonly", st => st.getAll())) || [];
+      all.sort((a, b) => b.t - a.t);
+      let sum = 0;
+      const old = all.filter(v => { sum += v.size; return sum > VC_MAX || Date.now() - v.t > VC_AGE; });
+      if (old.length) await vdbDo("readwrite", st => { old.forEach(v => st.delete(v.name)); });
+      return true;
+    } catch (e) { return false; }
+  }
+  function zipBlob(files) {
+    const enc = new TextEncoder(), parts = [], cd = [];
+    let off = 0;
+    const le = (n, b) => { const a = new Uint8Array(b); for (let i = 0; i < b; i++) a[i] = (n >>> (8 * i)) & 255; return a; };
+    for (const f of files) {
+      const nm = enc.encode(f.name), t = f.time || new Date();
+      const tm = (t.getHours() << 11) | (t.getMinutes() << 5) | (t.getSeconds() >> 1);
+      const dt = ((t.getFullYear() - 1980) << 9) | ((t.getMonth() + 1) << 5) | t.getDate();
+      const common = [le(20, 2), le(0x0800, 2), le(0, 2), le(tm, 2), le(dt, 2), le(f.crc, 4), le(f.size, 4), le(f.size, 4), le(nm.length, 2), le(0, 2)];
+      parts.push(le(0x04034b50, 4), ...common, nm, f.data);
+      cd.push(le(0x02014b50, 4), le(20, 2), ...common, le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(off, 4), nm);
+      off += 30 + nm.length + f.size;
+    }
+    const cdSize = cd.reduce((a, x) => a + x.length, 0);
+    return new Blob([...parts, ...cd, le(0x06054b50, 4), le(0, 4), le(files.length, 2), le(files.length, 2), le(cdSize, 4), le(off, 4), le(0, 2)], { type: "application/zip" });
+  }
+  function bytesFile(name, bytes, time) {
+    return { name, data: bytes, size: bytes.length, crc: (crcPart(0xFFFFFFFF, bytes) ^ 0xFFFFFFFF) >>> 0, time };
+  }
+  function dlDirect(blob, name) {
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.download = name; a.href = url;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+  }
+
   async function saveRec(chunks, fmt, d) {
     if (!chunks.length) return;
     const blob = new Blob(chunks, { type: fmt.type.split(";")[0] });
     const p = n => String(n).padStart(2, "0");
     const name = "robot_" + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) +
                  "_" + p(d.getHours()) + "-" + p(d.getMinutes()) + "-" + p(d.getSeconds()) + "." + fmt.ext;
+    const stored = vcacheAdd(name, blob).then(ok => {
+      if (!ok) { dlDirect(blob, name); toast("Браузер не дал сохранить копию видео, поэтому оно скачано в «Загрузки» телефона"); }
+      return ok;
+    });
+    if (lostMode || !connected) {
+      const ok = await stored;
+      if (recDone) { recDone(); recDone = null; }
+      if (lostMode) { recNote(ok ? "Сохранено на телефон" : "Скачано в «Загрузки»"); return; }
+      if (!ok) { recNote("Связи нет, видео скачано в «Загрузки»"); return; }
+    }
     recNote("Сохраняю на робота…");
     try {
       const r = await fetch("/api/arch_put?kind=video&name=" + encodeURIComponent(name),
@@ -875,8 +1440,8 @@
       if (!r.ok) throw new Error(j.error || ("сервер ответил " + r.status));
       recNote("Сохранено в «Архиве»");
     } catch (e) {
-      downloadBlob(blob, name);
-      recNote("Не сохранилось (" + (e.message || "нет связи") + "), скачано сразу");
+      if (await stored) dlDirect(blob, name);
+      recNote("На робота не сохранилось (" + (e.message || "нет связи") + "), скачано в «Загрузки» телефона");
     }
   }
 
@@ -941,12 +1506,14 @@
   }
 
   let view = "lidar";
+  let replay = null;
   let mapImg = null;
   let mapView = null;
   let mapBusy = false, mapAt = 0;
   let markMode = false, markEdit = null;
 
   function setView(v) {
+    if (v !== "map" && replay) stopReplay();
     view = v;
     document.querySelectorAll("#view-seg b").forEach(b => b.classList.toggle("on", b.dataset.view === v));
     $("lidar-panel").classList.toggle("map", v === "map");
@@ -1118,6 +1685,7 @@
   const m2 = a => a.toFixed(1).replace(".", ",") + " м²";
   const mLen = pts => Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]);
   const mTxt = d => d < 1 ? Math.round(d * 100) + " см" : d.toFixed(2).replace(".", ",") + " м";
+  const measCodes = list => { let l = 0, a = 0; return list.map(x => x.pts.length === 2 ? "Р" + (++l) : "П" + (++a)); };
   const measText = pts => pts.length === 2 ? mTxt(mLen(pts)) : m2(polyArea(pts));
   function measureUi() {
     $("map-measure").classList.toggle("on", measuring);
@@ -1176,9 +1744,9 @@
     measuring = false; mPts = [];
     measureUi();
   };
-  function drawArea(g, pts, X, Y, done, idx) {
+  function drawArea(g, pts, X, Y, done, idx, label) {
     if (!pts.length) return;
-    g.fillStyle = "rgba(245,158,11,.16)"; g.strokeStyle = "#f59e0b"; g.lineWidth = 2;
+    g.fillStyle = "rgba(245,158,11,.16)"; g.strokeStyle = label != null ? "#92400e" : "#f59e0b"; g.lineWidth = label != null ? 3 : 2;
     g.beginPath();
     pts.forEach((p, i) => { if (i) g.lineTo(X(p[1]), Y(p[0])); else g.moveTo(X(p[1]), Y(p[0])); });
     if (pts.length >= 3) { g.closePath(); g.fill(); }
@@ -1194,8 +1762,16 @@
     }
     if (pts.length >= 2) {
       const cx = pts.reduce((s, p) => s + X(p[1]), 0) / pts.length, cy = pts.reduce((s, p) => s + Y(p[0]), 0) / pts.length;
+      if (label != null) {
+        g.font = "bold 22px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        const lw = g.measureText(label).width + 14;
+        g.fillStyle = "#fff"; g.strokeStyle = "#111"; g.lineWidth = 1.5;
+        g.fillRect(cx - lw / 2, cy - 16, lw, 32); g.strokeRect(cx - lw / 2, cy - 16, lw, 32);
+        g.fillStyle = "#111"; g.fillText(label, cx, cy);
+        return;
+      }
       const t = measText(pts);
-      g.font = "600 12px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.font = "600 12px " + MONO_CV; g.textAlign = "center"; g.textBaseline = "middle";
       const tw = g.measureText(t).width;
       g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(cx - tw / 2 - 5, cy - 9, tw + 10, 18);
       g.fillStyle = "#fbbf24"; g.fillText(t, cx, cy);
@@ -1233,6 +1809,112 @@
     if (x > v.xt || x < v.xt - v.mh || y > v.yl || y < v.yl - v.mw) return;
     releaseAll();
     send("goto " + x.toFixed(2) + " " + y.toFixed(2));
+  }
+
+  const RP_SPEEDS = [10, 30, 60];
+  function rpPose(T) {
+    const P = replay.path;
+    if (!P.length) return null;
+    if (T <= P[0][2]) return [P[0][0], P[0][1], P.length > 1 ? Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]) : 0, 0];
+    for (let i = 1; i < P.length; i++) {
+      if (P[i][2] >= T) {
+        const a = P[i - 1], b = P[i], k = (T - a[2]) / Math.max(0.001, b[2] - a[2]);
+        return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, Math.atan2(b[1] - a[1], b[0] - a[0]), i];
+      }
+    }
+    const n = P.length - 1;
+    return [P[n][0], P[n][1], n ? Math.atan2(P[n][1] - P[n - 1][1], P[n][0] - P[n - 1][0]) : 0, P.length];
+  }
+  function rpUi() {
+    if (!replay) return;
+    const r = replay, d = new Date((r.T + r.sh) * 1000), p2 = n => String(n).padStart(2, "0");
+    $("rp-time").textContent = p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds());
+    if (!r.drag) $("rp-pos").value = Math.round((r.T - r.t0) / Math.max(1, r.t1 - r.t0) * 1000);
+    $("rp-play").textContent = r.playing ? "⏸" : "⏵";
+    $("rp-speed").textContent = "×" + RP_SPEEDS[r.sp];
+    let last = null;
+    for (const e of r.events) if (e.t <= r.T) last = e;
+    $("rp-ev").textContent = last ? last.text : "Начало";
+    $("rp-ev").className = last && (last.kind === "motion" || last.kind === "sound") && r.T - last.t < 6 ? "alarm" : "";
+  }
+  function rpTick(ts) {
+    if (!replay) return;
+    if (replay.playing && replay.lastTs != null) {
+      replay.T += (ts - replay.lastTs) / 1000 * RP_SPEEDS[replay.sp];
+      if (replay.T >= replay.t1) { replay.T = replay.t1; replay.playing = false; }
+    }
+    replay.lastTs = ts;
+    rpUi(); redrawLidar();
+    replay.raf = requestAnimationFrame(rpTick);
+  }
+  async function startReplay() {
+    let d;
+    try {
+      const r = await fetch("/api/report", { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      d = await r.json();
+    } catch (e) { toast("Не получилось загрузить разведку", true); return; }
+    const path = (d.path || []).filter(p => p.length > 2);
+    if (path.length < 2) { toast("Повторять пока нечего: робот почти не ездил", true); return; }
+    const events = (d.events || []).slice().sort((a, b) => a.t - b.t);
+    const t0 = Math.min(path[0][2], events.length ? events[0].t : Infinity) - 1;
+    const t1 = Math.max(path[path.length - 1][2], events.length ? events[events.length - 1].t : 0) + 1;
+    const mt = d.marks_t || {};
+    replay = { path, events, t0, t1, T: t0, sp: 0, playing: true, lastTs: null, drag: false, sh: Date.now() / 1000 - d.now,
+      marks: (d.marks || []).map(m => ({ n: m[0], name: m[1], x: m[2], y: m[3], t: mt[String(m[0])] || t0 })),
+      snaps: (d.snaps || []).filter(s => s.x != null).map(s => ({ n: s.n, x: s.x, y: s.y, t: s.t })) };
+    $("replay-bar").hidden = false;
+    $("lidar-panel").classList.add("replaying");
+    if (view !== "map") setView("map");
+    replay.raf = requestAnimationFrame(rpTick);
+  }
+  function stopReplay() {
+    if (!replay) return;
+    cancelAnimationFrame(replay.raf);
+    replay = null;
+    $("replay-bar").hidden = true;
+    $("lidar-panel").classList.remove("replaying");
+    redrawLidar();
+  }
+  function drawReplay(g, X, Y) {
+    const r = replay, P = r.path, cur = rpPose(r.T);
+    g.strokeStyle = "rgba(34,184,230,.25)"; g.lineWidth = 2; g.setLineDash([4, 5]);
+    g.beginPath(); P.forEach((p, i) => i ? g.lineTo(X(p[1]), Y(p[0])) : g.moveTo(X(p[1]), Y(p[0]))); g.stroke(); g.setLineDash([]);
+    if (cur) {
+      g.strokeStyle = "#22b8e6"; g.lineWidth = 3; g.lineJoin = "round";
+      g.beginPath(); g.moveTo(X(P[0][1]), Y(P[0][0]));
+      for (let i = 1; i < Math.min(cur[3], P.length); i++) g.lineTo(X(P[i][1]), Y(P[i][0]));
+      g.lineTo(X(cur[1]), Y(cur[0])); g.stroke();
+    }
+    for (const m of r.marks) if (m.t <= r.T) {
+      const mx = X(m.y), my = Y(m.x), fresh = (r.T - m.t) / RP_SPEEDS[r.sp] < 1.2;
+      g.fillStyle = (m.name === "Движение" || m.name === "Звук") ? "#ef4444" : "#f59e0b"; g.strokeStyle = "#451a03"; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(mx, my - 12, fresh ? 12 : 9, Math.PI * 0.8, Math.PI * 2.2); g.lineTo(mx, my); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = "#fff"; g.font = "bold 11px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(String(m.n), mx, my - 12.5);
+    }
+    for (const sn of r.snaps) if (sn.t <= r.T) {
+      const sx = X(sn.y), sy = Y(sn.x);
+      g.fillStyle = "#2563eb"; g.strokeStyle = "#fff"; g.lineWidth = 2;
+      g.beginPath(); g.roundRect ? g.roundRect(sx - 12, sy - 9, 24, 18, 4) : g.rect(sx - 12, sy - 9, 24, 18); g.fill(); g.stroke();
+      g.fillStyle = "#fff"; g.font = "bold 11px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("С" + sn.n, sx, sy + 0.5);
+    }
+    for (const e of r.events) {
+      const age = (r.T - e.t) / RP_SPEEDS[r.sp];
+      if (e.x == null || age < 0 || age > 1.5) continue;
+      g.strokeStyle = (e.kind === "motion" || e.kind === "sound") ? "rgba(239,68,68," + (1 - age / 1.5) + ")" : "rgba(34,184,230," + (1 - age / 1.5) + ")";
+      g.lineWidth = 3; g.beginPath(); g.arc(X(e.y), Y(e.x), 8 + age * 30, 0, Math.PI * 2); g.stroke();
+    }
+    if (cur) {
+      const rx = X(cur[1]), ry = Y(cur[0]), a = cur[2], fx = -Math.sin(a), fy = -Math.cos(a);
+      g.fillStyle = "#22b8e6"; g.strokeStyle = "#06131c"; g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(rx + fx * 12, ry + fy * 12);
+      g.lineTo(rx - fx * 7 - fy * 7, ry - fy * 7 + fx * 7);
+      g.lineTo(rx - fx * 7 + fy * 7, ry - fy * 7 - fx * 7);
+      g.closePath(); g.fill(); g.stroke();
+    }
   }
 
   function drawMap(g, w, h, N) {
@@ -1280,6 +1962,15 @@
       g.fillStyle = "#f59e0b"; g.beginPath(); g.arc(gx, gy, 2.5, 0, Math.PI * 2); g.fill();
     }
 
+    if (replay) {
+      drawReplay(g, X, Y);
+      if (N.pose) {
+        const rx = X(N.pose[1]), ry = Y(N.pose[0]);
+        g.fillStyle = "rgba(230,235,245,.3)"; g.beginPath(); g.arc(rx, ry, 5, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+      return;
+    }
     const MK = (lastTelemetry && lastTelemetry.marks) || [];
     for (const mk of MK) {
       const mx = X(mk[3]), my = Y(mk[2]);
@@ -1322,14 +2013,14 @@
     let L = 0.25;
     for (const c of [0.25, 0.5, 1, 2, 5, 10, 20]) { if (c * s <= 120) L = c; }
     const narrow = $("lidar-panel").classList.contains("narrow");
-    const len = L * s, x0 = 14, y0 = narrow ? 100 : 58;
+    const tl = $("map-tools"), len = L * s, x0 = tl && tl.offsetParent ? tl.offsetLeft + tl.offsetWidth + 10 : 14, y0 = narrow ? 100 : 58;
     const css = getComputedStyle(document.body);
     g.strokeStyle = css.getPropertyValue("--text").trim(); g.lineWidth = 2;
     g.beginPath();
     g.moveTo(x0, y0 - 5); g.lineTo(x0, y0); g.lineTo(x0 + len, y0); g.lineTo(x0 + len, y0 - 5);
     g.stroke();
     g.fillStyle = css.getPropertyValue("--text").trim();
-    g.font = "11px system-ui, sans-serif"; g.textAlign = "left"; g.textBaseline = "bottom";
+    g.font = "11px " + MONO_CV; g.textAlign = "left"; g.textBaseline = "bottom";
     g.fillText((L < 1 ? (L * 100) + " см" : L + " м"), x0 + 2, y0 - 6);
   }
 
@@ -1339,87 +2030,94 @@
 
   function renderPlan(o) {
     o = o || {};
-    const m = mapImg, K = 6;
-    const ppm = K / m.res, M = 70;
+    const m = mapImg, K = Math.min(6, Math.max(3, 860 / Math.max(m.w, m.h * 1.3))), SS = 6 / K;
+    const ppm = K / m.res, M = 90;
     const W = m.w * K + M * 2, H = m.h * K + M * 2 + 30;
     const src = document.createElement("canvas"); src.width = m.w; src.height = m.h;
     const sg = src.getContext("2d"); sg.drawImage(m.img, 0, 0);
-    const px = sg.getImageData(0, 0, m.w, m.h).data;
-    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const im = sg.getImageData(0, 0, m.w, m.h), px = im.data;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 128) { px[i + 3] = 0; continue; }
+      const wall = px[i + 1] > 120;
+      px[i] = wall ? 17 : 233; px[i + 1] = wall ? 17 : 237; px[i + 2] = wall ? 17 : 243; px[i + 3] = 255;
+    }
+    sg.putImageData(im, 0, 0);
+    const cv = document.createElement("canvas"); cv.width = Math.round(W * SS); cv.height = Math.round(H * SS);
     const g = cv.getContext("2d");
+    g.scale(SS, SS);
     g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
     const top = M + 30;
-    for (let r = 0; r < m.h; r++) for (let c = 0; c < m.w; c++) {
-      const i = (r * m.w + c) * 4;
-      if (px[i + 3] < 128) continue;
-      g.fillStyle = px[i + 1] > 120 ? "#111" : "#e9edf3";
-      g.fillRect(M + c * K, top + r * K, K, K);
-    }
+    g.imageSmoothingEnabled = false;
+    g.drawImage(src, M, top, m.w * K, m.h * K);
+    g.imageSmoothingEnabled = true;
     g.strokeStyle = "rgba(60,110,200,.35)"; g.lineWidth = 1;
-    g.fillStyle = "#555"; g.font = "13px system-ui, sans-serif";
+    g.fillStyle = "#444"; g.font = "18px system-ui, sans-serif";
     const X = y => M + (m.yl - y) * ppm, Y = x => top + (m.xt - x) * ppm;
     for (let y = Math.ceil(m.yl - m.w * m.res); y <= m.yl; y++) {
       const gx = X(y); g.beginPath(); g.moveTo(gx, top); g.lineTo(gx, top + m.h * K); g.stroke();
-      g.textAlign = "center"; g.textBaseline = "top"; g.fillText(-y + " м", gx, top + m.h * K + 6);
+      g.textAlign = "center"; g.textBaseline = "top"; g.fillText(-y + " м", gx, top + m.h * K + 8);
     }
     for (let x = Math.ceil(m.xt - m.h * m.res); x <= m.xt; x++) {
       const gy = Y(x); g.beginPath(); g.moveTo(M, gy); g.lineTo(M + m.w * K, gy); g.stroke();
-      g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(x + " м", M - 8, gy);
+      g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(x + " м", M - 10, gy);
     }
     if (o.path && o.path.length > 1) {
-      g.strokeStyle = "rgba(37,99,235,.75)"; g.lineWidth = 3; g.lineJoin = "round"; g.lineCap = "round";
+      g.strokeStyle = "#1e3a8a"; g.lineWidth = 3; g.lineJoin = "round"; g.lineCap = "butt"; g.setLineDash([10, 6]);
       g.beginPath();
       o.path.forEach((p, k) => { if (k) g.lineTo(X(p[1]), Y(p[0])); else g.moveTo(X(p[1]), Y(p[0])); });
-      g.stroke();
+      g.stroke(); g.setLineDash([]);
     }
-    g.fillStyle = "#16a34a"; g.beginPath(); g.arc(X(0), Y(0), 7, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "#16a34a"; g.font = "bold 13px system-ui, sans-serif"; g.textAlign = "left"; g.textBaseline = "middle";
-    g.fillText("Дом", X(0) + 10, Y(0));
-    for (const a of (o.areas || [])) drawArea(g, a.pts, X, Y, true);
+    const codes = measCodes(o.areas || []);
+    (o.areas || []).forEach((a, i) => drawArea(g, a.pts, X, Y, true, null, o.codes ? codes[i] : measText(a.pts)));
     for (const sn of (o.snaps || [])) {
       if (sn.x == null) continue;
       const sx = X(sn.y), sy = Y(sn.x);
-      g.fillStyle = "#2563eb"; g.strokeStyle = "#fff"; g.lineWidth = 2;
-      g.beginPath(); g.roundRect ? g.roundRect(sx - 11, sy - 9, 22, 18, 4) : g.rect(sx - 11, sy - 9, 22, 18); g.fill(); g.stroke();
-      g.fillStyle = "#fff"; g.font = "bold 11px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText("С" + sn.n, sx, sy + 0.5);
+      g.font = "bold 18px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      const sw = g.measureText("С" + sn.n).width + 14;
+      g.fillStyle = "#fff"; g.strokeStyle = "#1d4ed8"; g.lineWidth = 2.5;
+      g.beginPath(); g.roundRect ? g.roundRect(sx - sw / 2, sy - 14, sw, 28, 4) : g.rect(sx - sw / 2, sy - 14, sw, 28); g.fill(); g.stroke();
+      g.fillStyle = "#111"; g.fillText("С" + sn.n, sx, sy + 0.5);
     }
     const MK = (lastTelemetry && lastTelemetry.marks) || [];
     for (const mk of MK) {
       const mx = X(mk[3]), my = Y(mk[2]);
-      g.fillStyle = "#f59e0b"; g.strokeStyle = "#451a03"; g.lineWidth = 1.5;
-      g.beginPath(); g.arc(mx, my - 14, 10, Math.PI * 0.8, Math.PI * 2.2); g.lineTo(mx, my); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = "#451a03"; g.font = "bold 12px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText(String(mk[0]), mx, my - 14.5);
+      g.fillStyle = "#fff"; g.strokeStyle = "#111"; g.lineWidth = 2;
+      g.beginPath(); g.arc(mx, my - 21, 17, Math.PI * 0.75, Math.PI * 2.25); g.lineTo(mx, my); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = "#111"; g.font = "bold 16px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("М" + mk[0], mx, my - 21);
       if (mk[1]) {
-        g.textAlign = "left"; g.font = "13px system-ui, sans-serif";
+        g.textAlign = "left"; g.font = "18px system-ui, sans-serif";
         const tw = g.measureText(mk[1]).width;
-        g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(mx + 11, my - 23, tw + 6, 18);
-        g.fillStyle = "#111"; g.fillText(mk[1], mx + 14, my - 14);
+        g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(mx + 18, my - 33, tw + 8, 24);
+        g.fillStyle = "#111"; g.fillText(mk[1], mx + 22, my - 21);
       }
     }
     if (o.robot) {
       const rx = X(o.robot[1]), ry = Y(o.robot[0]), a = o.robot[2];
       g.save(); g.translate(rx, ry); g.rotate(-a);
-      g.fillStyle = "#dc2626"; g.strokeStyle = "#fff"; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 9); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = "#111"; g.strokeStyle = "#fff"; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(0, -20); g.lineTo(13, 14); g.lineTo(0, 8); g.lineTo(-13, 14); g.closePath(); g.fill(); g.stroke();
       g.restore();
     }
+    g.fillStyle = "#fff"; g.strokeStyle = "#111"; g.lineWidth = 2;
+    g.beginPath(); g.arc(X(0), Y(0), 15, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = "#111"; g.font = "bold 18px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("Б", X(0), Y(0) + 0.5);
     const d = new Date();
-    g.fillStyle = "#111"; g.font = "bold 20px system-ui, sans-serif"; g.textAlign = "left"; g.textBaseline = "top";
+    g.fillStyle = "#111"; g.font = "bold 28px system-ui, sans-serif"; g.textAlign = "left"; g.textBaseline = "top";
     g.fillText(o.title || "План. Робот-разведчик", M, 18);
-    g.font = "13px system-ui, sans-serif"; g.fillStyle = "#555";
-    g.fillText(d.toLocaleDateString("ru-RU") + " " + d.toLocaleTimeString("ru-RU").slice(0, 5) + " · клетка сетки 1 × 1 м", M, 44);
+    g.font = "18px system-ui, sans-serif"; g.fillStyle = "#444";
+    g.fillText(d.toLocaleDateString("ru-RU") + " " + d.toLocaleTimeString("ru-RU").slice(0, 5) + " · клетка сетки 1 × 1 м", M, 54);
     const north = (lastTelemetry && lastTelemetry.nav && lastTelemetry.nav.north) || 0;
-    g.save(); g.translate(W - M / 2, 44); g.rotate(-north * Math.PI / 180);
-    g.fillStyle = "#c00"; g.font = "bold 16px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.beginPath(); g.moveTo(0, -18); g.lineTo(-7, -2); g.lineTo(7, -2); g.closePath(); g.fill();
-    g.fillText("С", 0, 10);
+    g.save(); g.translate(W - M / 2, 50); g.rotate(-north * Math.PI / 180);
+    g.fillStyle = "#c00"; g.font = "bold 22px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.beginPath(); g.moveTo(0, -24); g.lineTo(-9, -3); g.lineTo(9, -3); g.closePath(); g.fill();
+    g.fillText("С", 0, 13);
     g.restore();
     g.strokeStyle = "#111"; g.lineWidth = 3;
-    g.beginPath(); g.moveTo(W - M - ppm, H - 22); g.lineTo(W - M, H - 22); g.stroke();
-    g.fillStyle = "#111"; g.font = "13px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "bottom";
-    g.fillText("1 м", W - M - ppm / 2, H - 26);
+    g.beginPath(); g.moveTo(W - M - ppm, H - 24); g.lineTo(W - M, H - 24); g.stroke();
+    g.fillStyle = "#111"; g.font = "18px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "bottom";
+    g.fillText("1 м", W - M - ppm / 2, H - 28);
     return cv;
   }
   function downloadPlan() {
@@ -1431,20 +2129,45 @@
 
   $("snap-btn").onclick = () => {
     if (!ws || ws.readyState !== WebSocket.OPEN) { toast("Нет связи с роботом", true); return; }
-    ws.send("snap " + Date.now());
+    ws.send("snap " + Date.now() + " " + new Date().getTimezoneOffset());
   };
   const DIRS_TO = ["на север", "на северо-восток", "на восток", "на юго-восток", "на юг", "на юго-запад", "на запад", "на северо-запад"];
   const dirIdx = deg => Math.round((((deg % 360) + 360) % 360) / 45) % 8;
   const fmtM = v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",") + " м";
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const hhmm = t => new Date(t * 1000).toLocaleTimeString("ru-RU");
+  const DIR8 = ["С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ"];
+  let repCtx = { set: false, geo: null };
+  const az = deg => Math.round(((deg % 360) + 360) % 360);
+  const azText = deg => DIR8[dirIdx(deg)] + ", азимут " + az(deg) + "°";
+  function geoOf(x, y, north) {
+    const d = Math.hypot(x, y), b = (north - Math.atan2(y, x) * 180 / Math.PI) * Math.PI / 180;
+    return { d, az: az(b * 180 / Math.PI), n: d * Math.cos(b), e: d * Math.sin(b) };
+  }
+  function latLon(n, e) {
+    const g = repCtx.geo;
+    if (!g) return null;
+    const lat = g[0] + n / 111320, lon = g[1] + e / (111320 * Math.cos(g[0] * Math.PI / 180));
+    return [lat.toFixed(6), lon.toFixed(6)];
+  }
+  function geoLink(ll) {
+    return ll[0] + ", " + ll[1];
+  }
   function placeText(x, y, north) {
     const d = Math.hypot(x, y);
-    if (d < 0.3) return "у базы";
-    const fwd = x >= 0 ? fmtM(x) + " вперёд" : fmtM(-x) + " назад";
-    const side = Math.abs(y) < 0.1 ? "" : ", " + (y > 0 ? fmtM(y) + " влево" : fmtM(-y) + " вправо");
-    let s = fmtM(d) + " от базы (" + fwd + side + ")";
-    if (north != null) s += ", " + DIRS_TO[dirIdx(north - Math.atan2(y, x) * 180 / Math.PI)];
+    if (north == null || !repCtx.set) {
+      if (d < 0.3) return "у базы";
+      const fwd = x >= 0 ? fmtM(x) + " вперёд" : fmtM(-x) + " назад";
+      const side = Math.abs(y) < 0.1 ? "" : ", " + (y > 0 ? fmtM(y) + " влево" : fmtM(-y) + " вправо");
+      return fmtM(d) + " от базы (" + fwd + side + ")";
+    }
+    const g = geoOf(x, y, north);
+    const ns = Math.abs(g.n) < 0.05 ? "" : (g.n > 0 ? "С " : "Ю ") + fmtM(Math.abs(g.n));
+    const ew = Math.abs(g.e) < 0.05 ? "" : (g.e > 0 ? "В " : "З ") + fmtM(Math.abs(g.e));
+    let s = d < 0.3 ? "у базы" : fmtM(d) + " от базы, " + DIR8[dirIdx(g.az)] + ", азимут " + g.az + "°";
+    if (d >= 0.3) s += "<br><span class=muted>" + [ns, ew].filter(Boolean).join(", ") + "</span>";
+    const ll = latLon(g.n, g.e);
+    if (ll) s += "<br><span class=muted>координаты " + geoLink(ll) + "</span>";
     return s;
   }
   function durText(sec) {
@@ -1452,21 +2175,35 @@
     const h = Math.floor(sec / 3600), mi = Math.floor(sec % 3600 / 60), s = sec % 60;
     return (h ? h + " ч " : "") + (h || mi ? mi + " мин " : "") + s + " с";
   }
-  function devText(dv) {
+  function devText(dv, kind) {
     if (!dv) return "нет данных";
-    return (dv.ok ? "работает" : "не работает") + (dv.info ? ": " + dv.info : "");
+    const info = String(dv.info || "");
+    const num = (info.match(/(\d+(?:[.,]\d+)?)/) || [])[1];
+    const n = num ? num.replace(".", ",") : null;
+    if (kind === "megapi") return dv.ok ? "работают, плата управления подключена" : "не работают: плата управления не подключена";
+    if (!dv.ok) return "не работает" + (info ? ": " + info : "");
+    if (kind === "lidar") return "работает" + (n && /об/.test(info) ? ", " + n + " оборота в секунду" : "");
+    if (kind === "camera") return "работает" + (n && /кадр/.test(info) ? ", " + n + " кадров в секунду" : "");
+    return "работает";
   }
-  function buildReport(d, planUrl, num, live) {
-    const sh = Date.now() / 1000 - d.now;
+  function buildReport(d, planUrl, num, live, lostAt) {
+    repCtx = { set: !!d.compass_set, geo: d.base_geo || null };
+    const sh = d._sh != null ? d._sh : Date.now() / 1000 - d.now;
     const now = new Date();
     const start = d.started ? new Date((d.started + sh) * 1000) : null;
     const end = d.last_move ? new Date((d.last_move + sh) * 1000) : now;
     const meas = d.measures || [];
+    const p2 = n => String(n).padStart(2, "0");
+    const hms = t => { const x = new Date((t + sh) * 1000); return p2(x.getHours()) + ":" + p2(x.getMinutes()) + ":" + p2(x.getSeconds()); };
+    const evs = d.events || [];
+    const journalRows = evs.length ? evs.map(e => "<tr" + ((e.kind === "motion" || e.kind === "sound") ? " class=alarm" : "") + "><td class=c>" + hms(e.t) + "</td><td>" + esc(e.text) + "</td><td>" +
+      (e.x != null ? placeText(e.x, e.y, d.north) : "<span class=muted>-</span>") + "</td></tr>").join("") : "<tr><td colspan=3 class=muted>Событий пока нет.</td></tr>";
+    const mcodes = measCodes(meas);
     const measRows = meas.length ? meas.map((a, i) => {
       const two = a.pts.length === 2;
       let per = 0;
       for (let k = 0; k < a.pts.length; k++) { const p = a.pts[k], q = a.pts[(k + 1) % a.pts.length]; per += Math.hypot(q[0] - p[0], q[1] - p[1]); }
-      return "<tr><td class=c>" + (i + 1) + "</td><td>" + (two ? "Расстояние" : "Площадь, точек: " + a.pts.length) + "</td><td>" +
+      return "<tr><td class=c><b>" + mcodes[i] + "</b></td><td>" + (two ? "Размер" : "Площадь, точек: " + a.pts.length) + "</td><td>" +
         (two ? mTxt(mLen(a.pts)) : m2(polyArea(a.pts)) + ", периметр " + fmtM(per)) + "</td></tr>";
     }).join("") : "<tr><td colspan=3 class=muted>Измерений нет. Кнопка 📐 на карте.</td></tr>";
     const north = d.north;
@@ -1477,9 +2214,9 @@
     const snaps = d.snaps.length ? "<div class=snaps>" + d.snaps.map(sn =>
       "<figure><img" + rot + " src='data:image/jpeg;base64," + sn.img + "'><figcaption><b>Снимок С" + sn.n + "</b> · " + hhmm(sn.t + sh) +
       (sn.x != null ? "<br>" + placeText(sn.x, sn.y, north) : "") +
-      (sn.hdg != null ? "<br>камера смотрела " + DIRS_TO[dirIdx(sn.hdg)] : "") + "</figcaption>" + (live ? "<button class=x onclick='opener&&opener.reportDelSnap&&opener.reportDelSnap(" + sn.n + ",window)'>Удалить снимок</button>" : "") + "</figure>").join("") + "</div>"
+      (sn.hdg != null && repCtx.set ? "<br>камера смотрела " + azText(sn.hdg) : "") + "</figcaption>" + (live ? "<button class=x onclick='opener&&opener.reportDelSnap&&opener.reportDelSnap(" + sn.n + ",window)'>Удалить снимок</button>" : "") + "</figure>").join("") + "</div>"
       : "<p class=muted>Снимков нет. Снимок делается кнопкой 📷 на камере.</p>";
-    const pose = d.pose ? placeText(d.pose[0], d.pose[1], north) + ", смотрит " + DIRS_TO[dirIdx(d.pose[2])] : "нет данных";
+    const pose = d.pose ? placeText(d.pose[0], d.pose[1], north) + (repCtx.set ? "<br>смотрит " + azText(d.pose[2]) : "") : "нет данных";
     const temp = typeof d.temp === "number" ? d.temp + " °C" + (d.temp >= 80 ? " (перегрев)" : "") : "нет данных";
     const title = "Разведдонесение № " + num;
     return "<!DOCTYPE html><html lang=ru><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>" +
@@ -1490,19 +2227,21 @@
       ".bar button{font-size:15px;padding:8px 16px;border-radius:8px;border:0;background:#2563eb;color:#fff;cursor:pointer}.bar button.danger{background:#b91c1c}" +
       "button.x{margin-top:6px;font-size:13px;padding:5px 10px;border-radius:6px;border:1px solid #b91c1c;background:#fff;color:#b91c1c;cursor:pointer}" +
       "h1{font-size:24px;margin:0 0 4px;letter-spacing:.5px}h2{font-size:17px;margin:26px 0 8px;border-bottom:2px solid #111;padding-bottom:4px}" +
-      ".sub{color:#555;font-size:13px;margin-bottom:14px}.stamp{float:right;border:2px solid #b91c1c;color:#b91c1c;font-weight:700;padding:4px 10px;transform:rotate(-4deg);font-size:13px}" +
+      ".sub{color:#555;font-size:13px;margin-bottom:14px}.stamp{float:right;border:2px solid #b91c1c;color:#b91c1c;font-weight:700;padding:4px 10px;font-size:13px}" +
       "table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #cfd6e0;padding:6px 8px;text-align:left;vertical-align:top}" +
-      "th{background:#f1f4f8}td.c{text-align:center;width:36px}.kv td:first-child{width:38%;color:#444}" +
+      "th{background:#f1f4f8}td.c{text-align:center;width:36px;white-space:nowrap}tr.alarm td{background:#fff1f0;font-weight:600}.kv td:first-child{width:38%;color:#444}" +
       ".plan{width:100%;border:1px solid #cfd6e0}.legend{font-size:12px;color:#555;margin-top:4px}" +
       ".snaps{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{margin:0;break-inside:avoid}figure img{width:100%;border:1px solid #cfd6e0;display:block}" +
       "img.rot{transform:rotate(180deg)}figcaption{font-size:12px;color:#333;margin-top:4px;line-height:1.4}.muted{color:#888}" +
       ".sign{margin-top:30px;font-size:14px;line-height:2.2}.foot{margin-top:18px;font-size:11px;color:#888}" +
       "@media(max-width:600px){.page{padding:16px}.snaps{grid-template-columns:1fr}}" +
-      "@media print{body{background:#fff}.bar,button.x{display:none}.page{padding:0;max-width:none}h2{break-after:avoid}.plan-wrap{break-inside:avoid}.plan{width:auto;max-width:100%;max-height:165mm;display:block;margin:0 auto}td,th{padding:4px 8px}@page{size:A4;margin:14mm}}" +
+      "table.pt,table.pt>*>tr>td.pc{border:0;padding:0;width:100%}.sp{height:0}" +
+      "@media print{body{background:#fff}.bar,button.x{display:none}.page{padding:0;max-width:none}h2{break-after:avoid}.plan-wrap{break-inside:avoid}.plan{width:auto;max-width:100%;max-height:118mm;display:block;margin:0 auto}td,th{padding:4px 8px}h2{margin-top:18px}@page{size:A4;margin:12mm 0 12mm 0;@top-left{content:\"\"}@top-center{content:\"\"}@top-right{content:\"\"}@bottom-left{content:\"\"}@bottom-center{content:\"\"}@bottom-right{content:counter(page) \"/\" counter(pages);font:11px system-ui,sans-serif;color:#555;margin-right:14mm}}.page{padding:0 14mm}table.pt td.pc{padding:0}}" +
       "</style></head><body>" +
-      "<div class=bar><button onclick='print()'>🖨 Печать / сохранить в PDF</button>" + (live ? "<button onclick='opener&&opener.saveReportFile&&opener.saveReportFile(document)'>💾 Скачать файл</button><button class=danger onclick='confirm(\"Очистить донесение: путь, снимки и измерения?\")&&opener&&opener.reportClear&&opener.reportClear(window)'>🗑 Очистить</button>" : "") + "</div>" +
-      "<div class=page><div class=stamp>РОБОТ-РАЗВЕДЧИК</div><h1>" + title + "</h1>" +
+      "<div class=bar><button onclick='print()'>🖨 Печать</button>" + (live ? "<button onclick='opener&&opener.saveReportFile&&opener.saveReportFile(document)'>💾 Скачать PDF</button>" : "") + "</div>" +
+      "<div class=page><table class=pt><thead><tr><td class=pc><div class=sp></div></td></tr></thead><tfoot><tr><td class=pc><div class=sp></div></td></tr></tfoot><tbody><tr><td class=pc><div class=stamp>РОБОТ-РАЗВЕДЧИК</div><h1>" + title + "</h1>" +
       "<div class=sub>Составлено автоматически " + now.toLocaleDateString("ru-RU") + " в " + now.toLocaleTimeString("ru-RU").slice(0, 5) + "</div>" +
+      (lostAt ? "<p style='border:2px solid #b91c1c;color:#b91c1c;padding:8px 10px;font-weight:600'>Связь с роботом потеряна в " + lostAt.toLocaleTimeString("ru-RU").slice(0, 5) + ". Донесение собрано на телефоне оператора по последним данным, которые успел передать робот.</p>" : "") +
       "<h2>1. Общие сведения</h2><table class=kv>" +
       "<tr><td>Начало разведки</td><td>" + (start ? start.toLocaleDateString("ru-RU") + " " + start.toLocaleTimeString("ru-RU").slice(0, 5) : "робот ещё не ездил") + "</td></tr>" +
       "<tr><td>Последнее движение</td><td>" + (d.last_move ? end.toLocaleTimeString("ru-RU").slice(0, 5) : "нет") + "</td></tr>" +
@@ -1511,30 +2250,192 @@
       "<tr><td>Меток на карте</td><td>" + d.marks.length + "</td></tr>" +
       "<tr><td>Измерений</td><td>" + meas.length + "</td></tr>" +
       "<tr><td>Снимков</td><td>" + d.snaps.length + "</td></tr>" +
-      "<tr><td>Где робот сейчас</td><td>" + pose + "</td></tr></table>" +
+      "<tr><td>Где робот сейчас</td><td>" + pose + "</td></tr>" +
+      "<tr><td>Координаты базы</td><td>" + (repCtx.geo ? geoLink([repCtx.geo[0].toFixed(6), repCtx.geo[1].toFixed(6)]) : "<span class=muted>не заданы</span>") +
+      (live ? " <button class=x onclick='opener&&opener.reportSetGeo&&opener.reportSetGeo(window)'>Задать</button>" : "") + "</td></tr>" +
+      "<tr><td>Компас</td><td>" + (repCtx.set ? "настроен" : "<span class=muted>не настроен, поэтому стороны света не указаны. Кнопка «Компас» на сайте</span>") + "</td></tr></table>" +
       "<h2>2. План местности</h2><div class=plan-wrap>" + (planUrl ? "<img class=plan src='" + planUrl + "'>" +
-      "<div class=legend>Чёрное: стены и препятствия. Серое: проверенная свободная зона. Синяя линия: путь робота. " +
-      "Зелёная точка: база (откуда начал). Оранжевые флажки: метки. Синие квадраты С1, С2…: где сделаны снимки. Жёлтые линии и фигуры: измерения. Красный треугольник: робот сейчас.</div>" : "<p class=muted>Карты пока нет.</p>") + "</div>" +
+      "<div class=legend><b>Б</b> - база, <b>пунктир</b> - путь робота, <b>стрелка</b> - робот сейчас, <b>М1</b> - метка, <b>С1</b> - снимок, <b>Р1</b> - размер, <b>П1</b> - площадь. Чёрное - стены, серое - проверено.</div>" : "<p class=muted>Карты пока нет.</p>") + "</div>" +
       "<h2>3. Метки</h2><table><tr><th>№</th><th>Подпись</th><th>Где находится</th></tr>" + marksRows + "</table>" +
       "<h2>4. Измерения</h2><table><tr><th>№</th><th>Что измерено</th><th>Результат</th></tr>" + measRows + "</table>" +
       "<h2>5. Снимки с камеры</h2>" + snaps +
       "<h2>6. Состояние робота</h2><table class=kv>" +
       "<tr><td>Температура Raspberry</td><td>" + temp + "</td></tr>" +
-      "<tr><td>Моторы (MegaPi)</td><td>" + esc(devText(d.devices.megapi)) + "</td></tr>" +
-      "<tr><td>Лидар</td><td>" + esc(devText(d.devices.lidar)) + "</td></tr>" +
-      "<tr><td>Камера</td><td>" + esc(devText(d.devices.camera)) + "</td></tr></table>" +
+      "<tr><td>Моторы</td><td>" + esc(devText(d.devices.megapi, "megapi")) + "</td></tr>" +
+      "<tr><td>Лидар</td><td>" + esc(devText(d.devices.lidar, "lidar")) + "</td></tr>" +
+      "<tr><td>Камера</td><td>" + esc(devText(d.devices.camera, "camera")) + "</td></tr></table>" +
       "<div class=sign>Оператор: ______________________<br>Подпись: ______________________</div>" +
-      "<div class=foot>Координаты считаются от базы: «вперёд» это направление, куда смотрел робот в начале карты. Стороны света по компасу робота.</div>" +
-      "</div></body></html>";
+      "</td></tr></tbody></table></div></body></html>";
   }
-  window.saveReportFile = doc => {
+  window.saveReportFile = async doc => {
     const copy = doc.documentElement.cloneNode(true);
-    copy.querySelectorAll("button.x").forEach(b => b.remove());
+    copy.querySelectorAll("button.x,.bar").forEach(b => b.remove());
     const html = "<!DOCTYPE html>" + copy.outerHTML;
-    const name = (doc.title || "donesenie").replace(/\s+/g, "_").replace(/№_?/, "") + ".html";
-    downloadBlob(new Blob([html], { type: "text/html" }), name);
+    const base = (doc.title || "donesenie").replace(/\s+/g, "_").replace(/№_?/, "");
+    const btn = [...doc.querySelectorAll(".bar button")].find(b => b.textContent.includes("Скачать"));
+    const was = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ Делаю PDF…"; }
+    try {
+      const r = await fetch("/api/report_pdf", { method: "POST", body: html, headers: { "Content-Type": "text/html; charset=utf-8" } });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "ошибка");
+      await downloadBlob(await r.blob(), base + ".pdf");
+    } catch (e) {
+      doc.defaultView.alert("PDF не получился (" + e.message + "). Скачаю донесение как страницу .html.");
+      downloadBlob(new Blob([html], { type: "text/html" }), base + ".html");
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = was; }
+    }
   };
   let lastReportNum = 1, lastReportName = "";
+  let repCache = null, repImgs = {}, repHdg = 0, repTel = null, repBusy = false, lostTimer = null, lostSaved = false;
+  async function cacheReport() {
+    if (!connected || repBusy) return;
+    repBusy = true;
+    try {
+      const since = Object.keys(repImgs).reduce((a, k) => Math.max(a, +k), 0);
+      const r = await fetch("/api/report?since=" + since, { cache: "no-store" });
+      if (!r.ok) return;
+      const d = await r.json();
+      d._sh = Date.now() / 1000 - d.now;
+      const keep = {};
+      for (const sn of d.snaps || []) {
+        if (sn.img) repImgs[sn.n] = sn.img;
+        if (repImgs[sn.n]) { sn.img = repImgs[sn.n]; keep[sn.n] = sn.img; }
+      }
+      repImgs = keep;
+      d.snaps = (d.snaps || []).filter(sn => sn.img);
+      repCache = d;
+    } catch (e) {}
+    repBusy = false;
+  }
+  function repLive(t) {
+    repTel = t;
+    const pose = t.nav && t.nav.pose;
+    if (pose) repHdg = pose[2];
+    const d = repCache;
+    if (!d) return;
+    if (pose) {
+      d.pose = [pose[0], pose[1], pose[2]];
+      const path = d.path || (d.path = []), last = path[path.length - 1];
+      const now = Date.now() / 1000 - d._sh;
+      if (!last || Math.hypot(pose[0] - last[0], pose[1] - last[1]) >= 0.15) {
+        if (last) { d.dist = Math.round((d.dist + Math.hypot(pose[0] - last[0], pose[1] - last[1])) * 10) / 10; d.last_move = now; if (!d.started) d.started = now; }
+        path.push([pose[0], pose[1], now]);
+      }
+    }
+    if (t.marks) d.marks = t.marks;
+    const sn = t.snaps || [], top = sn.reduce((a, s) => Math.max(a, s[0]), 0);
+    const have = (d.snaps || []).reduce((a, s) => Math.max(a, s.n), 0);
+    if (top > have && !repBusy) cacheReport();
+  }
+  setInterval(cacheReport, 5000);
+  setTimeout(cacheReport, 3000);
+  function jpegPdf(jpg, w, h) {
+    const land = w >= h, PW = land ? 842 : 595, PH = land ? 595 : 842, M = 20;
+    const k = Math.min((PW - 2 * M) / w, (PH - 2 * M) / h), dw = w * k, dh = h * k, dx = (PW - dw) / 2, dy = (PH - dh) / 2;
+    const enc = new TextEncoder(), parts = [], offs = [];
+    let len = 0;
+    const put = x => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    const obj = (n, body) => { offs[n] = len; put(n + " 0 obj\n"); body(); put("\nendobj\n"); };
+    const cs = "q " + dw.toFixed(2) + " 0 0 " + dh.toFixed(2) + " " + dx.toFixed(2) + " " + dy.toFixed(2) + " cm /Im0 Do Q";
+    put("%PDF-1.4\n");
+    obj(1, () => put("<< /Type /Catalog /Pages 2 0 R >>"));
+    obj(2, () => put("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"));
+    obj(3, () => put("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + PW + " " + PH + "] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>"));
+    obj(4, () => { put("<< /Type /XObject /Subtype /Image /Width " + w + " /Height " + h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpg.length + " >>\nstream\n"); put(jpg); put("\nendstream"); });
+    obj(5, () => put("<< /Length " + cs.length + " >>\nstream\n" + cs + "\nendstream"));
+    const x = len;
+    put("xref\n0 6\n0000000000 65535 f \n" + [1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, "0") + " 00000 n \n").join(""));
+    put("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n" + x + "\n%%EOF\n");
+    const out = new Uint8Array(len);
+    let p = 0;
+    for (const b of parts) { out.set(b, p); p += b.length; }
+    return out;
+  }
+  function canvasPdf(cv) {
+    const flat = document.createElement("canvas");
+    flat.width = cv.width; flat.height = cv.height;
+    const g = flat.getContext("2d");
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, flat.width, flat.height); g.drawImage(cv, 0, 0);
+    const bin = atob(flat.toDataURL("image/jpeg", 0.92).split(",")[1]), b = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+    return jpegPdf(b, flat.width, flat.height);
+  }
+  function mapCanvas(d) {
+    if (!mapImg) return null;
+    const keepTel = lastTelemetry;
+    try {
+      if (d && repTel) lastTelemetry = repTel;
+      return d ? renderPlan({ title: "План разведки", path: d.path, snaps: d.snaps, areas: d.measures, codes: true,
+        robot: d.pose ? [d.pose[0], d.pose[1], repHdg] : null }) : renderPlan({ areas });
+    } finally { lastTelemetry = keepTel; }
+  }
+  let mapPutBusy = false, mapPutSig = "";
+  setInterval(async () => {
+    if (!connected || mapPutBusy || lostMode || document.hidden || !mapImg) return;
+    const d = repCache, ms = (lastTelemetry && lastTelemetry.mission && lastTelemetry.mission.n) || 0;
+    const sig = [ms, mapImg.v, areas.length, d && d.path ? d.path.length : 0, d && d.marks ? d.marks.length : 0, d && d.snaps ? d.snaps.length : 0, d && d.measures ? d.measures.length : 0].join("|");
+    if (sig === mapPutSig) return;
+    mapPutBusy = true;
+    try {
+      const cv = mapCanvas(d);
+      if (cv) {
+        const r = await fetch("/api/map_put", { method: "POST", body: canvasPdf(cv), headers: { "Content-Type": "application/pdf" } });
+        if (r.ok) mapPutSig = sig;
+      }
+    } catch (e) {}
+    mapPutBusy = false;
+  }, 60000);
+
+  async function lostSave() {
+    lostTimer = null;
+    const d = repCache;
+    if (connected || lostSaved || poweringOff) return;
+    lostSaved = true;
+    lostMode = true;
+    try {
+      if (rec) {
+        const w = new Promise(r => { recDone = r; });
+        stopRec();
+        await Promise.race([w, new Promise(r => setTimeout(r, 15000))]);
+      }
+      const vids = ((await vdbDo("readonly", st => st.getAll())) || []).sort((a, b) => a.t - b.t);
+      const hasData = d && (d.started || (d.snaps || []).length || (d.marks || []).length);
+      if (!hasData && !vids.length) return;
+      const lostAt = new Date(Date.now() - 20000);
+      const files = [], enc = new TextEncoder();
+      if (d) {
+        let plan = null;
+        const keepTel = lastTelemetry;
+        try {
+          lastTelemetry = repTel;
+          plan = mapImg ? renderPlan({ title: "План разведки", path: d.path, snaps: d.snaps, areas: d.measures, codes: true,
+            robot: d.pose ? [d.pose[0], d.pose[1], repHdg] : null }).toDataURL("image/png") : null;
+        } catch (e) {}
+        lastTelemetry = keepTel;
+        files.push(bytesFile("донесение.html", enc.encode(buildReport(d, plan, "б/н", false, lostAt)), lostAt));
+        try { const mc = mapCanvas(d); if (mc) files.push(bytesFile("карты/карта.pdf", canvasPdf(mc), lostAt)); } catch (e) {}
+        for (const sn of d.snaps || []) {
+          try {
+            const bin = atob(sn.img), b = new Uint8Array(bin.length);
+            for (let k = 0; k < bin.length; k++) b[k] = bin.charCodeAt(k);
+            const t = new Date((sn.t + d._sh) * 1000);
+            files.push(bytesFile("фото/Снимок_С" + sn.n + "_" + pad2(t.getHours()) + "-" + pad2(t.getMinutes()) + "-" + pad2(t.getSeconds()) + ".jpg", b, t));
+          } catch (e) {}
+        }
+      }
+      for (const v of vids) files.push({ name: "видео/" + v.name, data: v.blob, size: v.size, crc: v.crc, time: new Date(v.t) });
+      const t = lostAt;
+      dlDirect(zipBlob(files), "Разведка_связь_потеряна_" + t.getFullYear() + "-" + pad2(t.getMonth() + 1) + "-" + pad2(t.getDate()) + "_" + pad2(t.getHours()) + "-" + pad2(t.getMinutes()) + ".zip");
+      toast("Связи с роботом нет. Архив с донесением, фото и видео сохранён на телефон", true);
+    } catch (e) {
+      toast("Связи нет, а архив сохранить не получилось: " + (e && e.message), true);
+    } finally {
+      lostMode = false;
+    }
+  }
+
+
   const pad2 = n => String(n).padStart(2, "0");
   async function fillReport(w, again, noSave) {
     try {
@@ -1552,7 +2453,7 @@
         lastReportName = "donesenie_" + num + "_" + t.getFullYear() + "-" + pad2(t.getMonth() + 1) + "-" + pad2(t.getDate()) +
           "_" + pad2(t.getHours()) + "-" + pad2(t.getMinutes()) + "-" + pad2(t.getSeconds()) + ".html";
       }
-      const plan = mapImg ? renderPlan({ title: "План разведки", path: d.path, snaps: d.snaps, areas: d.measures,
+      const plan = mapImg ? renderPlan({ title: "План разведки", path: d.path, snaps: d.snaps, areas: d.measures, codes: true,
         robot: d.pose ? [d.pose[0], d.pose[1], (lastTelemetry && lastTelemetry.nav && lastTelemetry.nav.pose) ? lastTelemetry.nav.pose[2] : 0] : null }).toDataURL("image/png") : null;
       const html = buildReport(d, plan, num, true);
       let saved = false;
@@ -1574,18 +2475,49 @@
     try { await fetch("/api/snap_del?n=" + n, { method: "POST" }); } catch (e) {}
     await fillReport(w, true);
   };
+  window.reportSetGeo = async w => {
+    const t = w.prompt("Координаты базы (откуда робот начал), например 55.751244, 37.618423.\nИх можно взять из любого приложения с картами. Пусто, чтобы убрать.", repCtx.geo ? repCtx.geo.join(", ") : "");
+    if (t === null) return;
+    try {
+      const r = await fetch("/api/base_geo?text=" + encodeURIComponent(t), { method: "POST" });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); w.alert(j.error || "Не сохранилось"); return; }
+    } catch (e) { w.alert("Нет связи с роботом"); return; }
+    await fillReport(w, true);
+  };
   window.reportClear = async w => {
     try { await fetch("/api/report_clear", { method: "POST" }); } catch (e) {}
+    try { await vdbDo("readwrite", st => st.clear()); } catch (e) {}
     areas = []; redrawLidar();
     lastReportName = "";
     await fillReport(w, true, true);
   };
+  {
+    let open = false;
+    try { open = localStorage.getItem("robot-tools") === "1"; } catch (e) {}
+    const setTools = o => {
+      $("map-tools").classList.toggle("open", o);
+      $("map-more").textContent = o ? "◂" : "▸";
+      try { localStorage.setItem("robot-tools", o ? "1" : "0"); } catch (e) {}
+      redrawLidar();
+    };
+    setTools(open);
+    $("map-more").onclick = e => { e.stopPropagation(); setTools(!$("map-tools").classList.contains("open")); };
+  }
+  $("map-replay").onclick = () => { if (replay) stopReplay(); else startReplay(); };
+  $("rp-close").onclick = stopReplay;
+  $("rp-play").onclick = () => { if (!replay) return; if (!replay.playing && replay.T >= replay.t1) replay.T = replay.t0; replay.playing = !replay.playing; replay.lastTs = null; };
+  $("rp-speed").onclick = () => { if (replay) replay.sp = (replay.sp + 1) % RP_SPEEDS.length; };
+  $("rp-pos").oninput = () => { if (!replay) return; replay.drag = true; replay.T = replay.t0 + (replay.t1 - replay.t0) * $("rp-pos").value / 1000; };
+  $("rp-pos").onchange = () => { if (replay) replay.drag = false; };
   $("map-report").onclick = () => {
     const w = window.open("", "_blank");
     if (w) w.document.write("<p style='font-family:sans-serif;padding:20px'>Готовлю донесение…</p>");
     fillReport(w, false);
   };
   $("map-explore").onclick = () => { releaseAll(); send("explore"); };
+  $("hold-go").onclick = () => { releaseAll(); send("explore_go"); };
+  $("hold-home").onclick = () => { releaseAll(); send("home"); };
+  $("hold-stop").onclick = () => { releaseAll(); send("nav_stop"); };
   $("map-stop").onclick = () => send("nav_stop");
   $("map-new").onclick = () => {
     if (!confirm("Стереть карту и начать новую?")) return;
@@ -1639,7 +2571,7 @@
     const px = (Math.min(w, h) / 2 - 18) / R;
 
     g.strokeStyle = "#1e2a42"; g.fillStyle = "#4b5872"; g.lineWidth = 1;
-    g.font = "11px -apple-system, Segoe UI, Arial";
+    g.font = "11px " + MONO_CV;
     const ringStep = R <= 1 ? 0.25 : R <= 2 ? 0.5 : R <= 4 ? 1 : 2;
     for (let r = ringStep; r <= R + 1e-6; r += ringStep) {
       g.beginPath(); g.arc(cx, cy, r * px, 0, Math.PI * 2); g.stroke();

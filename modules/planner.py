@@ -19,6 +19,11 @@ class Costmap:
         self.half = half
         self.h, self.w = L.shape
         occ = L > OCC_T
+        nb = np.zeros(occ.shape, np.int8)
+        o8 = occ.astype(np.int8)
+        nb[1:, :] += o8[:-1, :]; nb[:-1, :] += o8[1:, :]; nb[:, 1:] += o8[:, :-1]; nb[:, :-1] += o8[:, 1:]
+        nb[1:, 1:] += o8[:-1, :-1]; nb[:-1, :-1] += o8[1:, 1:]; nb[1:, :-1] += o8[:-1, 1:]; nb[:-1, 1:] += o8[1:, :-1]
+        occ &= nb > 0
         if extra_pts is not None and len(extra_pts):
             ix = np.floor(extra_pts[:, 0] * INV).astype(np.int64) + half - self.x0
             iy = np.floor(extra_pts[:, 1] * INV).astype(np.int64) + half - self.y0

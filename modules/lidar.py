@@ -214,5 +214,6 @@ class LidarModule(RobotModule):
             "nearest": m(self.nearest_distance) if self.fresh() else None,
             "blocked": self.blocked,
             "stop_distance": config.LIDAR_STOP_DISTANCE,
+            "nose": getattr(config, "LIDAR_TO_NOSE", 0.15),
             "front_half_angle": config.LIDAR_FRONT_HALF_ANGLE,
         }

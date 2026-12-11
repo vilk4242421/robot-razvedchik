@@ -1,3 +1,4 @@
+import os
 import asyncio
 import base64
 import json
@@ -12,7 +13,7 @@ from modules.base import RobotModule
 
 try:
     import numpy as np
-    from modules.slam import Slam, RES, wrap
+    from modules.slam import Slam, RES, INV, OCC_T, FREE_T, wrap
     from modules.planner import Costmap, MARGIN
 except ImportError:
     np = None
@@ -30,11 +31,23 @@ TURN_STOP = math.radians(12)
 STEER = 0.6
 CHECK_PERIOD = 0.5
 CHECK_DIST = 1.2
-COMPASS_FILE = Path(__file__).resolve().parent.parent / "compass.json"
+_USB = Path("/mnt/robot-data")
+COMPASS_FILE = (_USB / "robot" if os.path.ismount(_USB) else Path(__file__).resolve().parent.parent) / "compass.json"
 RETRY_WAIT = 3.0
 EXPLORE_MAX = 20 * 60
+GUARD_STEP = float(cfg("GUARD_STEP", 1.5))
+GUARD_SETTLE = 0.8
+GUARD_TIME = 2.2
+GUARD_EVERY = 25.0
 EXPLORE_CHECK = 1.5
 RETRIES = 5
+DYN_NEAR = 0.35
+DYN_FAR = 4.0
+DYN_FREE = -0.9
+DYN_CLEAR = 4
+DYN_COOL = 60.0
+DYN_REF_EVERY = 20.0
+BUMP_KEEP = 90.0
 LOST_WAIT = 10.0
 
 
@@ -52,6 +65,7 @@ class NavModule(RobotModule):
         self._reset_req = False
         self._map_cache = (-1, 0.0, None)
         self._bumps = []
+        self._dyn_seen = []
         self.compass_c = self._compass_load()
         self._compass_saved = (self.compass_c, 0.0)
         self.slam = None
@@ -65,10 +79,19 @@ class NavModule(RobotModule):
         self.text_bad = False
         self._text_until = 0.0
         self.last_result = None
+        self.on_event = None
+        self.on_motion = None
+        self.on_faced = None
+        self.guard = bool(cfg("EXPLORE_GUARD", True))
+        self._guard_last = None
+        self._odo = 0.0
+        self._odo_p = None
+        self._guard_odo = 0.0
+        self._guard_time = 0.0
         if np is None:
             return
         self.ox = float(cfg("LIDAR_OFFSET_X", -0.065))
-        self.slam = Slam(size_m=float(cfg("NAV_MAP_SIZE", 24.0)), lidar_x=self.ox,
+        self.slam = Slam(size_m=float(cfg("NAV_MAP_SIZE", 40.0)), lidar_x=self.ox,
                          min_range=max(float(cfg("NAV_MIN_RANGE", 0.20)), config.LIDAR_IGNORE_CLOSER))
         self._trail = np.zeros((self.slam.n, self.slam.n), dtype=bool)
         d = config.LIDAR_STOP_DISTANCE
@@ -103,6 +126,52 @@ class NavModule(RobotModule):
         self._stuck = None
         self._stuck_n = 0
         self._recoveries = 0
+        self._guard_t0 = 0.0
+        self._guard_ref = None
+        self._guard_prev = set()
+        self._guard_seq = -1
+        self._guard_found = False
+        self._face = None
+        self._after_turn = None
+        self.holding = False
+        self._hold_t = 0.0
+        self._dyn_hit = None
+        self._dyn_prev = []
+        self._dyn_quiet = 0.0
+        self._dyn_ref = None
+
+    def _guard_mark(self, p):
+        self._guard_last = (p[0], p[1])
+        self._guard_odo = self._odo
+        self._guard_time = time.monotonic()
+
+    def threat(self) -> None:
+        if not self.exploring or self.mode in ("face", "hold"):
+            return
+        self._stop_motors()
+        self._face = None
+        self._enter_hold()
+
+    def _enter_hold(self):
+        self.mode = "hold"
+        self.holding = True
+        self._hold_t = time.monotonic()
+        self._say("Угроза. Жду команды", bad=True, hold=True)
+        self.log.info("Угроза, жду команды оператора")
+
+    def resume(self) -> bool:
+        if not self.holding or not self.exploring:
+            return False
+        self.holding = False
+        self._dyn_hit = None
+        self._dyn_quiet = time.monotonic() + 6.0
+        self._exp_t0 += time.monotonic() - self._hold_t
+        p = self._pose
+        if p is not None:
+            self._guard_mark(p)
+        self.mode = "plan"
+        self._say(self._going_text(), hold=True)
+        return True
 
     async def start(self) -> None:
         self._loop = asyncio.get_running_loop()
@@ -157,6 +226,8 @@ class NavModule(RobotModule):
                         ix, iy = self.slam.cell(p[0], p[1])
                         if 2 <= ix < self.slam.n - 2 and 2 <= iy < self.slam.n - 2:
                             self._trail[iy - 2:iy + 3, ix - 2:ix + 3] = True
+                        if self.exploring and self.guard and not self.slam.bad and not self.drive.turning_recently():
+                            self._dyn_check(p)
             except Exception:
                 self.log.exception("Ошибка в карте")
                 time.sleep(0.5)
@@ -177,6 +248,8 @@ class NavModule(RobotModule):
             self.last_result = (False, "Туда не проехать")
             return
         self._stop_motors()
+        self._bumps = []
+        self._dyn_seen = []
         self._clear()
         self.last_result = None
         self.goal = (float(x), float(y))
@@ -204,11 +277,13 @@ class NavModule(RobotModule):
         self._exp_avoid = []
         self._exp_t0 = time.monotonic()
         p = self._pose
+        self._guard_mark(p)
+        self._guard_odo = self._odo - GUARD_STEP
         self.goal = (p[0], p[1])
         self.goal_kind = "explore"
         self.mode = "pick"
-        self._say("Исследую", hold=True)
-        self.log.info("Исследую")
+        self._say("Разведка", hold=True)
+        self.log.info("Разведка")
 
     def go_home(self) -> None:
         self._exp_done = False
@@ -281,6 +356,11 @@ class NavModule(RobotModule):
         self._clear()
         self._say(text, bad=bad)
         self.log.info("Автопилот: %s", text)
+        if self.on_event is not None:
+            try:
+                self.on_event(text, bad)
+            except Exception:
+                self.log.exception("on_event")
 
     def _pose_now(self, now):
         p = self._pose
@@ -293,7 +373,9 @@ class NavModule(RobotModule):
         thm = th + w * age / 2
         return (x + v * age * math.cos(thm), y + v * age * math.sin(thm), wrap(th + w * age))
 
-    def _snapshot(self):
+    def _snapshot(self, tight=False):
+        now = time.monotonic()
+        self._bumps = [b for b in self._bumps if now - b[2] < BUMP_KEEP]
         with self._lock:
             crop = self.slam.crop(MARGIN)
             if crop is None:
@@ -306,14 +388,24 @@ class NavModule(RobotModule):
             near = np.hypot(scan[:, 0] - pose[0], scan[:, 1] - pose[1]) < 3.5
             scan = scan[near]
         if self._bumps:
-            scan = np.vstack([scan, np.array(self._bumps)]) if len(scan) else np.array(self._bumps)
-        return Costmap(crop, self.slam.half, self.lethal_cells, scan, trail)
+            bp = np.array([b[:2] for b in self._bumps])
+            scan = np.vstack([scan, bp]) if len(scan) else bp
+        lc = max(3, self.lethal_cells - 1) if tight else self.lethal_cells
+        return Costmap(crop, self.slam.half, lc, scan, trail)
 
     def _do_plan(self, start, goal):
         cm = self._snapshot()
         if cm is None:
             return None, "none"
-        return cm.plan(start, goal)
+        path, info = cm.plan(start, goal)
+        if path is None and self.lethal_cells > 3:
+            cm = self._snapshot(tight=True)
+            if cm is not None:
+                path2, info2 = cm.plan(start, goal)
+                if path2 is not None:
+                    self.log.info("Проезд узкий, еду осторожно")
+                    return path2, info2
+        return path, info
 
     def _do_frontier(self, start):
         cm = self._snapshot()
@@ -379,6 +471,32 @@ class NavModule(RobotModule):
         self._lost_since = 0.0
         pose = self._pose_now(now)
         gx, gy = self.goal
+        if self._odo_p is not None:
+            step = math.hypot(pose[0] - self._odo_p[0], pose[1] - self._odo_p[1])
+            if step < 0.5:
+                self._odo += step
+        self._odo_p = (pose[0], pose[1])
+
+        if self.mode == "hold":
+            self._stop_motors()
+            return
+
+        hit, self._dyn_hit = self._dyn_hit, None
+        if (hit is not None and self.exploring and self.guard and self.on_motion is not None
+                and self.mode not in ("face", "hold")):
+            wx, wy, r = hit
+            self._stop_motors()
+            self._guard_found = True
+            self._face = {"x": wx, "y": wy, "turns": 0, "still": 0.0, "t0": time.monotonic()}
+            self.log.info("Замечен новый объект: %.2f м, точка %.2f, %.2f", r, wx, wy)
+            try:
+                self.on_motion(wx, wy, r)
+            except Exception:
+                self.log.exception("on_motion")
+            self.mode = "face"
+            self._after_turn = None
+            self._say("Поворачиваюсь к движению", hold=True)
+            return
 
         if self.mode == "pick":
             self._stop_motors()
@@ -389,7 +507,7 @@ class NavModule(RobotModule):
             if gid != self.goal_id:
                 return
             if target is None:
-                self.log.info("Исследование закончено")
+                self.log.info("Разведка закончена")
                 self.exploring = False
                 self._exp_done = True
                 done_id = self.goal_id
@@ -422,6 +540,11 @@ class NavModule(RobotModule):
                     self._finish("Проехать не получается", bad=True)
                     return
                 self._say("Ищу объезд", hold=True)
+                if self._retries in (1, 3) and self._rear_clear():
+                    self._bumps = []
+                    self._back_end = time.monotonic() + 0.6
+                    self.mode = "back"
+                    return
                 self.mode = "wait"
                 self._wait_until = time.monotonic() + RETRY_WAIT
                 return
@@ -472,7 +595,8 @@ class NavModule(RobotModule):
                     elif self._turn_fail >= 5:
                         self._finish("Не могу повернуться", bad=True)
                         return
-            self.mode = "go"
+            self.mode = self._after_turn or "go"
+            self._after_turn = None
             return
 
         if self.mode == "back":
@@ -481,6 +605,65 @@ class NavModule(RobotModule):
             else:
                 self._stop_motors()
                 self.mode = "plan"
+            return
+
+        if self.mode == "face":
+            self._stop_motors()
+            f = self._face
+            err = wrap(math.atan2(f["y"] - pose[1], f["x"] - pose[0]) - pose[2])
+            if abs(err) > math.radians(12) and f["turns"] < 5 and now - f["t0"] < 12:
+                f["turns"] += 1
+                f["still"] = 0.0
+                self._after_turn = "face"
+                self._begin_turn(err, now)
+                return
+            if not f["still"]:
+                f["still"] = now
+                return
+            if now - f["still"] < 0.5:
+                return
+            self._face = None
+            if self.on_faced is not None:
+                try:
+                    self.on_faced(f["x"], f["y"])
+                except Exception:
+                    self.log.exception("on_faced")
+            self._guard_mark(pose)
+            if self.exploring:
+                self._enter_hold()
+            else:
+                self.mode = "plan"
+                self._say(self._going_text(), hold=True)
+            return
+
+        if self.mode == "guard":
+            self._stop_motors()
+            if now - self._guard_t0 >= GUARD_SETTLE:
+                data = self.lidar.points()
+                if data is not None and data[0] != self._guard_seq:
+                    self._guard_seq = data[0]
+                    self._guard_scan(data[3], pose)
+            if self._guard_found and self._face is not None:
+                self.mode = "face"
+                self._say("Поворачиваюсь к движению", hold=True)
+                return
+            if now - self._guard_t0 > GUARD_SETTLE + GUARD_TIME:
+                self._guard_mark(pose)
+                self.mode = "go"
+                self._check_t = time.monotonic()
+                self._stuck = None
+                self._say(self._going_text(), hold=True)
+            return
+
+        if (self.exploring and self.guard and self.on_motion is not None and self._guard_last is not None
+                and (self._odo - self._guard_odo >= GUARD_STEP or now - self._guard_time >= GUARD_EVERY)):
+            self._stop_motors()
+            self.mode = "guard"
+            self._guard_t0 = now
+            self._guard_ref = None
+            self._guard_prev = set()
+            self._guard_found = False
+            self._say("Стою, наблюдаю", hold=True)
             return
 
         path = self.path
@@ -583,11 +766,128 @@ class NavModule(RobotModule):
                         return
                     c = math.cos(raw[2]); s = math.sin(raw[2])
                     for lat in (-0.1, -0.05, 0.0, 0.05, 0.1):
-                        self._bumps.append((raw[0] + c * 0.22 - s * lat, raw[1] + s * 0.22 + c * lat))
+                        self._bumps.append((raw[0] + c * 0.22 - s * lat, raw[1] + s * 0.22 + c * lat, now))
                     self._stop_motors()
                     self._say("Ищу объезд", hold=True)
                     self._back_end = now + 0.7
                     self.mode = "back"
+
+    def _dyn_check(self, pose):
+        pts = self.slam.scan_world
+        if not len(pts):
+            return
+        d = np.hypot(pts[:, 0] - pose[0], pts[:, 1] - pose[1])
+        pts = pts[(d > DYN_NEAR) & (d < DYN_FAR)]
+        if not len(pts):
+            return
+        L = self.slam.L
+        n = self.slam.n
+        now = time.monotonic()
+        if self._dyn_ref is None or self._dyn_ref.shape != L.shape:
+            self._dyn_ref = L.copy(); self._dyn_pend = L.copy(); self._dyn_ref_t = now
+        elif now - self._dyn_ref_t > DYN_REF_EVERY:
+            self._dyn_ref = self._dyn_pend; self._dyn_pend = L.copy(); self._dyn_ref_t = now
+        R = self._dyn_ref
+        ix = np.floor(pts[:, 0] * INV).astype(np.int64) + self.slam.half
+        iy = np.floor(pts[:, 1] * INV).astype(np.int64) + self.slam.half
+        ok = (ix > DYN_CLEAR) & (ix < n - DYN_CLEAR - 1) & (iy > DYN_CLEAR) & (iy < n - DYN_CLEAR - 1)
+        pts, ix, iy = pts[ok], ix[ok], iy[ok]
+        rv = R[iy, ix]
+        sel = np.where(rv != 0, rv, L[iy, ix]) < DYN_FREE
+        cand = []
+        for (x, y), cx, cy in zip(pts[sel], ix[sel], iy[sel]):
+            sl = (slice(cy - DYN_CLEAR, cy + DYN_CLEAR + 1), slice(cx - DYN_CLEAR, cx + DYN_CLEAR + 1))
+            win = R[sl]
+            win = np.where(win != 0, win, L[sl])
+            if float(win.max()) < OCC_T and float((win < FREE_T).mean()) > 0.8:
+                cand.append((float(x), float(y)))
+        groups = []
+        for x, y in cand:
+            for g in groups:
+                if math.hypot(x - g[0] / g[2], y - g[1] / g[2]) < 0.3:
+                    g[0] += x; g[1] += y; g[2] += 1
+                    break
+            else:
+                groups.append([x, y, 1])
+        cur = [(g[0] / g[2], g[1] / g[2]) for g in groups if g[2] >= 3]
+        self._dyn_seen = [h for h in self._dyn_seen if now - h[2] < DYN_COOL]
+        hit = None
+        for cx, cy in cur:
+            if not any(math.hypot(cx - px, cy - py) < 0.5 for px, py in self._dyn_prev):
+                continue
+            if any(math.hypot(cx - hx, cy - hy) < 1.0 for hx, hy, _t in self._dyn_seen):
+                continue
+            hit = (cx, cy, math.hypot(cx - pose[0], cy - pose[1]))
+            break
+        self._dyn_prev = cur
+        if hit is not None and now > self._dyn_quiet:
+            self._dyn_seen.append((hit[0], hit[1], now))
+            self._dyn_hit = hit
+
+    def _guard_scan(self, pts, pose):
+        bins = [None] * 360
+        for p in pts:
+            r = p[1] / 1000.0
+            if 0.2 < r < 5.0:
+                b = int(p[0]) % 360
+                if bins[b] is None or r < bins[b]:
+                    bins[b] = r
+        ref = self._guard_ref
+        if ref is None:
+            self._guard_ref = bins
+            self._guard_refn = 1
+            return
+        if self._guard_refn < 3:
+            for b in range(360):
+                c = bins[b]
+                if c is not None and (ref[b] is None or c < ref[b]):
+                    ref[b] = c
+            self._guard_refn += 1
+            return
+        changed = []
+        for b in range(360):
+            a, c = ref[b], bins[b]
+            if a is None and c is not None and c < 4.0 and all(ref[(b + k) % 360] is None for k in (-2, -1, 1, 2)):
+                a = 6.0
+            if a is not None and c is not None and abs(a - c) > max(0.25, 0.08 * min(a, c)):
+                changed.append(b)
+        if not changed or len(changed) > 50:
+            self._guard_prev = set()
+            return
+        groups, cur = [], [changed[0]]
+        for b in changed[1:]:
+            if b - cur[-1] <= 4:
+                cur.append(b)
+            else:
+                groups.append(cur); cur = [b]
+        groups.append(cur)
+        if len(groups) > 1 and groups[0][0] <= 1 and groups[-1][-1] >= 358:
+            groups[0] = groups[-1] + groups[0]
+            groups.pop()
+        keys = set()
+        for g in groups:
+            if not 2 <= len(g) <= 40:
+                continue
+            mid = g[len(g) // 2]
+            key = mid // 8
+            keys.add(key)
+            if self._guard_found or not ({key - 1, key, key + 1} & self._guard_prev):
+                continue
+            r = min(x for x in (bins[mid], ref[mid]) if x is not None)
+            ang = -math.radians(mid)
+            lx = self.ox + r * math.cos(ang)
+            ly = r * math.sin(ang)
+            c, s = math.cos(pose[2]), math.sin(pose[2])
+            wx = pose[0] + c * lx - s * ly
+            wy = pose[1] + s * lx + c * ly
+            self._guard_found = True
+            self._face = {"x": wx, "y": wy, "turns": 0, "still": 0.0, "t0": time.monotonic()}
+            self.log.info("Замечено движение: %.2f м, точка %.2f, %.2f", r, wx, wy)
+            try:
+                self.on_motion(wx, wy, r)
+            except Exception:
+                self.log.exception("on_motion")
+        self._guard_prev = keys
 
     def _begin_turn(self, err, now):
         dur = abs(err) / self.turn_rate * 0.85
@@ -641,6 +941,7 @@ class NavModule(RobotModule):
             "path": path,
             "active": self.goal is not None,
             "exploring": self.exploring,
+            "hold": self.holding,
             "text": self.text,
             "bad": self.text_bad,
             "lost": bool(self.slam.lost),

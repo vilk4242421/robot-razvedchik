@@ -27,6 +27,12 @@ class RobotModule:
         return self._running.is_set()
 
     async def start(self) -> None:
+        if self.use_thread and self._thread is not None and self._thread.is_alive():
+            await asyncio.get_running_loop().run_in_executor(None, self._thread.join, 5)
+            if self._thread.is_alive():
+                self._running.set()
+                self.log.info("Модуль снова работает")
+                return
         self._running.set()
         if self.use_thread:
             self._thread = threading.Thread(target=self.run_thread, name=self.name, daemon=True)

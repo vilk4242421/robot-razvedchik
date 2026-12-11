@@ -17,6 +17,7 @@ class DriveController:
     def __init__(self, motors: BaseMotorDriver):
         self.motors = motors
         self.current = "stop"
+        self.changed_at = 0.0
         self._tracks: Optional[Tuple[float, float]] = None
         self._last_command_time = 0.0
         self._filters: list[SafetyFilter] = []
@@ -53,6 +54,7 @@ class DriveController:
             log.info("Движение: %s -> %s", self.current, cmd)
             if cmd == "stop":
                 self._stop_since = now
+            self.changed_at = now
         if self.current in ("left", "right") or cmd in ("left", "right"):
             self._turn_time = now
         self._output(cmd, tracks)
