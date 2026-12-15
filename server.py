@@ -1445,34 +1445,73 @@ async def map_put(request: Request):
 
 @app.get("/api/mission_zip")
 async def mission_zip(n: int = 0):
-    import zipfile
+    import struct
+    import zlib
+    from urllib.parse import quote
     _cur, items = _mis_items()
     g = next((x for x in items if x["n"] == n), None)
     if not g or not g["files"]:
         return JSONResponse({"error": "в этой разведке нет файлов"}, status_code=404)
-    import secrets
-    zd = DATA_DIR / ".zip"
-    zd.mkdir(parents=True, exist_ok=True)
-    for old in zd.glob("*.zip"):
-        try:
-            if time.time() - old.stat().st_mtime > 600:
-                old.unlink()
-        except OSError:
-            pass
-    out = zd / ("mission_" + secrets.token_hex(6) + ".zip")
     folders = {"photo": "фото", "video": "видео", "report": "донесения", "map": "карты"}
+    entries = []
+    for f in g["files"]:
+        p = ARCH[f["kind"]][0] / f["name"]
+        try:
+            size = p.stat().st_size
+        except OSError:
+            continue
+        if size >= 0xFFFFFFFF:
+            continue
+        entries.append((p, (folders[f["kind"]] + "/" + f["name"]).encode("utf-8"), size))
+    if not entries:
+        return JSONResponse({"error": "в этой разведке нет файлов"}, status_code=404)
+    total = 22
+    for _p, nm, size in entries:
+        total += 30 + len(nm) + size + 16 + 46 + len(nm)
+    if total >= 0xFFFFFFFF:
+        return JSONResponse({"error": "разведка слишком большая для одного zip, скачайте файлы по отдельности"}, status_code=413)
+    tm = time.localtime()
+    dtime = (tm.tm_hour << 11) | (tm.tm_min << 5) | (tm.tm_sec // 2)
+    ddate = ((max(tm.tm_year, 1980) - 1980) << 9) | (tm.tm_mon << 5) | tm.tm_mday
 
-    def build():
-        with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:
-            for f in g["files"]:
-                z.write(ARCH[f["kind"]][0] / f["name"], folders[f["kind"]] + "/" + f["name"])
-    try:
-        await asyncio.get_running_loop().run_in_executor(None, build)
-    except OSError as e:
-        out.unlink(missing_ok=True)
-        return JSONResponse({"error": str(e)}, status_code=500)
+    def stream():
+        off = 0
+        central = []
+        for p, nm, size in entries:
+            hdr = struct.pack("<IHHHHHIIIHH", 0x04034B50, 20, 0x0808, 0, dtime, ddate, 0, 0, 0, len(nm), 0) + nm
+            yield hdr
+            crc = 0
+            sent = 0
+            try:
+                with open(p, "rb") as fh:
+                    while sent < size:
+                        chunk = fh.read(min(256 * 1024, size - sent))
+                        if not chunk:
+                            break
+                        crc = zlib.crc32(chunk, crc)
+                        sent += len(chunk)
+                        yield chunk
+            except OSError:
+                pass
+            if sent < size:
+                pad = b"\0" * (size - sent)
+                crc = zlib.crc32(pad, crc)
+                yield pad
+            crc &= 0xFFFFFFFF
+            yield struct.pack("<IIII", 0x08074B50, crc, size, size)
+            central.append(struct.pack("<IHHHHHHIIIHHHHHII", 0x02014B50, 20, 20, 0x0808, 0, dtime, ddate, crc, size, size, len(nm), 0, 0, 0, 0, 0, off) + nm)
+            off += len(hdr) + size + 16
+        cd = b"".join(central)
+        yield cd
+        yield struct.pack("<IHHHHIIH", 0x06054B50, 0, 0, len(entries), len(entries), len(cd), off, 0)
+
     title = ("Разведка_" + str(n)) if n else "Раньше"
-    return FileResponse(out, media_type="application/zip", filename=title + ".zip")
+    headers = {
+        "Content-Length": str(total),
+        "Content-Disposition": "attachment; filename=\"mission_%d.zip\"; filename*=UTF-8''%s" % (n, quote(title + ".zip")),
+        "Cache-Control": "no-store",
+    }
+    return StreamingResponse(stream(), media_type="application/zip", headers=headers)
 
 
 @app.get("/recs")
