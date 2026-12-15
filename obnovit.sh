@@ -25,16 +25,16 @@ fi
 
 echo
 echo "1/4 Ищу robot_vse.zip"
-Z=$(ls -t "$HERE"/robot_vse*.zip "$HOME"/Загрузки/robot_vse*.zip "$HOME"/Downloads/robot_vse*.zip 2>/dev/null | head -n 1)
-if [ -z "$Z" ]; then
-  echo "Не нашёл robot_vse.zip в «Загрузках». Положите его туда и запустите скрипт ещё раз."
-  exit 1
-fi
-echo "Нашёл: $Z"
+Z=$(ls -t "$HERE"/robot_vse*.zip "$HOME"/Загрузки/robot_vse*.zip "$HOME"/Downloads/robot_vse*.zip /mnt/robot-data/robot_vse*.zip /mnt/robot-data/*/robot_vse*.zip 2>/dev/null | head -n 1)
 
 echo
 echo "2/4 Обновляю код робота"
-python3 -m zipfile -e "$Z" "$D" || { echo "Не получилось распаковать. Пришлите фото этого окна."; exit 1; }
+if [ -z "$Z" ]; then
+  echo "robot_vse.zip не нашёл, код не трогаю."
+else
+  echo "Нашёл: $Z"
+  python3 -m zipfile -e "$Z" "$D" || { echo "Не получилось распаковать. Пришлите фото этого окна."; exit 1; }
+fi
 sudo mkdir -p /etc/systemd/system/robot.service.d
 printf '[Service]\nTimeoutStopSec=15\n' | sudo tee /etc/systemd/system/robot.service.d/stop.conf >/dev/null
 sudo systemctl daemon-reload
@@ -50,9 +50,15 @@ fi
 
 echo
 echo "3/4 Скачиваю программу для защиты карты (нужен интернет)"
-if ! dpkg -s overlayroot >/dev/null 2>&1; then
-  if ! { sudo apt-get update -qq && sudo apt-get install -y overlayroot; }; then
+sudo mount -o remount,rw /boot/firmware 2>/dev/null
+sudo dpkg --configure -a
+if ! dpkg -s overlayroot 2>/dev/null | grep -q "install ok installed"; then
+  if ! { sudo apt-get update -qq && sudo apt-get install -y overlayroot && sudo dpkg --configure -a; }; then
     echo
+    if getent hosts raspbian.raspberrypi.com >/dev/null 2>&1; then
+      echo "Интернет есть, но установка не прошла. Пришлите фото этого окна."
+      exit 1
+    fi
     echo "Нет интернета, программа не скачалась."
     echo "Код уже обновлён. Чтобы включить защиту:"
     echo "  подключите Raspberry к интернету (кабель от роутера или домашний Wi-Fi)"
@@ -67,6 +73,7 @@ echo "Программа на месте."
 echo
 echo "4/4 Включаю защиту карты"
 sudo raspi-config nonint do_overlayfs 1 >/dev/null 2>&1
+sudo mount -o remount,rw /boot/firmware 2>/dev/null
 sudo raspi-config nonint do_overlayfs 0 || { echo "Не получилось включить защиту. Пришлите фото этого окна."; exit 1; }
 if ! OV; then
   echo "Защита не включилась. Пришлите фото этого окна."
