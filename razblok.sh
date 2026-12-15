@@ -1,7 +1,7 @@
 #!/bin/bash
 echo "Снимаю защиту карты, чтобы обновить код робота"
 sudo -v || exit 1
-if ! grep -q "boot=overlay" /boot/firmware/cmdline.txt 2>/dev/null; then
+if ! grep -qE "boot=overlay|overlayroot=" /boot/firmware/cmdline.txt 2>/dev/null; then
   echo "Защита и так выключена. Можно обновлять."
   exit 0
 fi

@@ -8,9 +8,15 @@ if ! grep -q "USB_DIR" "$D/server.py" 2>/dev/null; then
   echo "Сначала обновите код робота (robot_vse.zip), потом запускайте этот скрипт."
   exit 1
 fi
-if grep -q "boot=overlay" /boot/firmware/cmdline.txt 2>/dev/null; then
-  echo "Защита уже включена. Чтобы что-то поменять, сначала: bash ~/Desktop/robot/razblok.sh"
-  exit 1
+if grep -qE "boot=overlay|overlayroot=" /boot/firmware/cmdline.txt 2>/dev/null; then
+  if [ "$(findmnt -no FSTYPE /)" = "overlay" ]; then
+    echo "Защита уже включена. Чтобы что-то поменять, сначала: bash ~/Desktop/robot/razblok.sh"
+    exit 1
+  fi
+  echo "Защита уже настроена, осталось перезагрузить Raspberry. Перезагрузка через 10 секунд."
+  sleep 10
+  sudo reboot
+  exit 0
 fi
 sudo -v || exit 1
 
@@ -105,13 +111,24 @@ echo "Готово. На карте копии тоже остались."
 
 echo
 echo "4/4 Включаю защиту карты"
+if ! dpkg -s overlayroot >/dev/null 2>&1; then
+  echo "Скачиваю программу для защиты (нужен интернет)"
+  if ! { sudo apt-get update -qq && sudo apt-get install -y overlayroot; }; then
+    echo
+    echo "Нет интернета, программа не скачалась."
+    echo "Подключите Raspberry к интернету (кабель от роутера или домашний Wi-Fi)"
+    echo "и запустите этот скрипт ещё раз."
+    sudo systemctl start robot 2>/dev/null
+    exit 1
+  fi
+fi
 if ! sudo raspi-config nonint do_overlayfs 0; then
   echo "Не получилось включить защиту. Пришлите фото этого окна."
   echo "Флешка при этом уже работает, робот будет сохранять всё на неё."
   sudo systemctl start robot
   exit 1
 fi
-if ! grep -q "boot=overlay" /boot/firmware/cmdline.txt 2>/dev/null; then
+if ! grep -qE "boot=overlay|overlayroot=" /boot/firmware/cmdline.txt 2>/dev/null; then
   echo "Защита не включилась. Пришлите фото этого окна."
   sudo systemctl start robot
   exit 1
