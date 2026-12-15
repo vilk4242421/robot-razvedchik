@@ -9,6 +9,21 @@ sudo -v || exit 1
 
 OV() { grep -qE "boot=overlay|overlayroot=" /boot/firmware/cmdline.txt 2>/dev/null; }
 
+wifi_back() {
+  if ! nmcli -t -f NAME connection show 2>/dev/null | grep -qx robot-hotspot; then
+    echo "Сети робота (robot-hotspot) нет. Её создаёт установщик robot_ustanovka.zip."
+    return
+  fi
+  if ! systemctl is-enabled robot-wifi-fallback.service >/dev/null 2>&1; then
+    sudo nmcli connection modify robot-hotspot connection.autoconnect yes connection.autoconnect-priority 100 >/dev/null 2>&1
+  fi
+  if sudo nmcli connection up robot-hotspot >/dev/null 2>&1; then
+    echo "Сеть робота снова раздаётся."
+  else
+    echo "Сеть робота сейчас не включилась, она включится после перезагрузки."
+  fi
+}
+
 if [ "$(findmnt -no FSTYPE /)" = "overlay" ]; then
   echo
   echo "Сейчас включена защита карты, при ней обновление пропадёт."
@@ -40,6 +55,7 @@ printf '[Service]\nTimeoutStopSec=15\n' | sudo tee /etc/systemd/system/robot.ser
 sudo systemctl daemon-reload
 sudo systemctl restart robot
 echo "Код обновлён, сайт перезапущен."
+wifi_back
 
 if [ ! -f /etc/robot-usb.conf ]; then
   echo
@@ -85,8 +101,6 @@ echo "Всё готово. Через 10 секунд перезагрузка."
 echo "После неё проверьте защиту командой:"
 echo "  findmnt /"
 echo "там должно быть слово overlay."
-echo "Если сеть «Robot» не появилась:"
-echo "  sudo nmcli connection up robot-hotspot"
 echo "=========================================="
 sleep 10
 sudo reboot
